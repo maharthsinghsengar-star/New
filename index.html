@@ -8,6 +8,8 @@
 <meta property="og:title" content="Invitation · Business Growth Meet · 1 December 2026">
 <meta property="og:description" content="From Sahi Click. Brilliant Convention Centre, Scheme 78, Vijay Nagar, Indore · 7:45 AM sharp.">
 <meta name="theme-color" content="#f6efe1">
+<meta name="color-scheme" content="only light">
+<meta name="supported-color-schemes" content="light">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
@@ -35,8 +37,9 @@
     --rod: linear-gradient(180deg, #6b4c15 0%, #b48a3a 18%, #f5e2a8 38%, #d0aa58 56%, #8d6a26 78%, #5a3f10 100%);
   }
   /* The invitation keeps its light, airy look in every colour scheme. */
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: light; } }
-  :root[data-theme="dark"] { color-scheme: light; }
+  :root, html, body { color-scheme: only light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: only light; } html, body { background: #e8ddc6; } }
+  :root[data-theme="dark"] { color-scheme: only light; }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
