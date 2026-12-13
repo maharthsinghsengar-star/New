@@ -22,6 +22,14 @@ for (let i = 1; i < shotFiles.length; i++) {
   prev = lab; acc = acc - XF + shotFiles[i].dur;
 }
 fc += `[vx]format=yuv420p,setsar=1[v]`;
-args.push('-filter_complex', fc, '-map', '[v]', '-r', String(FPS), '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-profile:v', 'high', '-movflags', '+faststart', final);
+const music = process.env.MUSIC || 'out/music.wav';
+const audio = [];
+if (fs.existsSync(music)) {
+  args.push('-i', music);
+  fc += `;[${shotFiles.length}:a]atrim=0:${acc.toFixed(3)},afade=t=out:st=${(acc - 4).toFixed(3)}:d=4[a]`;
+  audio.push('-map', '[a]', '-c:a', 'aac', '-b:a', '192k');
+  console.log('adding music', music);
+}
+args.push('-filter_complex', fc, '-map', '[v]', ...audio, '-r', String(FPS), '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-profile:v', 'high', '-movflags', '+faststart', final);
 execFileSync('ffmpeg', args, { stdio: 'inherit' });
 console.log('wrote', final, acc.toFixed(2) + 's');

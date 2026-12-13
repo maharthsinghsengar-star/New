@@ -402,3 +402,78 @@ export function cityTexture() {
   for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,${rr(180, 230)},${rr(110, 170)},${rr(.4, 1)})`; g.beginPath(); g.arc(rnd() * W, H - rr(0, 200), rr(1, 3), 0, 7); g.fill(); }
   return tex(c);
 }
+
+// ---------- golden-hour sky (equirect on a sphere: v=0 top, v=1 bottom)
+export function duskSky() {
+  const [c, g] = canvas(64, 1024);
+  const grd = g.createLinearGradient(0, 0, 0, 1024);
+  grd.addColorStop(0, '#1f3a72'); grd.addColorStop(.28, '#4a6aa8'); grd.addColorStop(.40, '#9a8cc0');
+  grd.addColorStop(.46, '#f2a27a'); grd.addColorStop(.495, '#ffd49a'); grd.addColorStop(.52, '#d99a78'); grd.addColorStop(1, '#5a4a48');
+  g.fillStyle = grd; g.fillRect(0, 0, 64, 1024);
+  return tex(c);
+}
+// sky plane seen through a doorway (v=0 top)
+export function duskPlane() {
+  const [c, g] = canvas(256, 256);
+  const grd = g.createLinearGradient(0, 0, 0, 256);
+  grd.addColorStop(0, '#6f86c0'); grd.addColorStop(.55, '#e8a888'); grd.addColorStop(.8, '#ffd8a0'); grd.addColorStop(1, '#c09080');
+  g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 30; i++) { const x = rnd() * 256, w = rr(10, 40), h = rr(20, 70); g.fillStyle = `rgba(${rr(110, 140)},${rr(95, 120)},${rr(130, 160)},.85)`; g.fillRect(x, 256 - h, w, h); }
+  return tex(c);
+}
+// distant skyline silhouettes (transparent)
+export function duskSkyline() {
+  const W = 2048, H = 256, [c, g] = canvas(W, H);
+  for (let layer = 0; layer < 2; layer++) {
+    for (let i = 0; i < 110; i++) {
+      const x = rnd() * W, w = rr(20, 90), h = layer ? rr(30, 140) : rr(60, 220);
+      g.fillStyle = layer ? `rgb(${rr(130, 150)},${rr(110, 125)},${rr(140, 160)})` : `rgb(${rr(165, 185)},${rr(135, 150)},${rr(160, 175)})`;
+      g.fillRect(x, H - h, w, h);
+      if (layer) for (let k = 0; k < 10; k++) if (rnd() < .4) { g.fillStyle = `rgba(255,${rr(200, 235)},${rr(140, 180)},.9)`; g.fillRect(x + rnd() * w, H - h + rnd() * h, 2, 3); }
+    }
+  }
+  return tex(c);
+}
+// road: 12 m wide (x) x 48 m (along z); two carriageways split by a median at the centre
+export function roadTexture() {
+  const W = 256, H = 1024, [c, g] = canvas(W, H), s = W / 12;
+  const id = g.createImageData(W, H), d = id.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const n = fbm(x * .08, y * .08, 3) * 40 + rnd() * 18; const v = 58 + n; const i = (y * W + x) * 4; d[i] = v; d[i + 1] = v; d[i + 2] = v + 4; d[i + 3] = 255; }
+  g.putImageData(id, 0, 0);
+  g.fillStyle = 'rgba(235,235,225,.85)';
+  for (const xm of [.25, 11.75]) g.fillRect(xm * s - 1.5, 0, 3, H);
+  g.fillStyle = 'rgba(240,240,230,.8)';
+  for (const xm of [2.85, 9.15]) for (let y = 0; y < H; y += 64) g.fillRect(xm * s - 1.5, y, 3, 36);
+  // tyre tracks
+  g.fillStyle = 'rgba(30,30,32,.18)';
+  for (const xm of [1.0, 2.0, 3.6, 4.6, 7.4, 8.4, 10.0, 11.0]) g.fillRect(xm * s - 4, 0, 8, H);
+  return tex(c);
+}
+// building facade, 8 bays x 8 floors = 24 m x 24 m. returns { map, emissiveMap }
+export function facadeTextures(base) {
+  const S = 512, [c, g] = canvas(S, S), [e, eg] = canvas(S, S), b = S / 8;
+  g.fillStyle = base; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(0,0,0,${rr(0, .05)})`; g.fillRect(rnd() * S, rnd() * S, rr(2, 8), rr(2, 14)); }
+  eg.fillStyle = '#000'; eg.fillRect(0, 0, S, S);
+  for (let fy = 0; fy < 8; fy++) {
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, fy * b + b - 5, S, 5); // slab line
+    for (let fx = 0; fx < 8; fx++) {
+      const x = fx * b + b * .22, y = fy * b + b * .25, w = b * .56, h = b * .45;
+      const lit = rnd() < .38;
+      g.fillStyle = '#d8d4cc'; g.fillRect(x - 2, y - 2, w + 4, h + 4);
+      if (lit) { const col = rnd() < .75 ? [255, rr(200, 225), rr(140, 170)] : [220, 235, 255]; g.fillStyle = `rgb(${col.join(',')})`; g.fillRect(x, y, w, h); eg.fillStyle = `rgb(${col.map(v => v * rr(.6, 1)).join(',')})`; eg.fillRect(x, y, w, h); }
+      else { const gr = g.createLinearGradient(x, y, x, y + h); gr.addColorStop(0, '#8aa0c0'); gr.addColorStop(1, '#2c3442'); g.fillStyle = gr; g.fillRect(x, y, w, h); }
+      g.fillStyle = 'rgba(40,40,40,.6)'; g.fillRect(x + w / 2 - 1, y, 2, h);
+      if (rnd() < .3) { g.fillStyle = 'rgba(60,60,60,.7)'; for (let k = 0; k < 6; k++) g.fillRect(x - 4, y + h * .45 + k * 4, w + 8, 1.5); } // grill
+    }
+  }
+  return { map: tex(c), emissiveMap: tex(e) };
+}
+// shallow basin bowl seen from above
+export function basinBowl() {
+  const [c, g] = canvas(256, 256);
+  const grd = g.createRadialGradient(128, 128, 4, 128, 128, 128);
+  grd.addColorStop(0, '#6a6a6a'); grd.addColorStop(.05, '#9a9a98'); grd.addColorStop(.08, '#c8c8c4'); grd.addColorStop(.75, '#e6e6e2'); grd.addColorStop(.93, '#f4f4f1'); grd.addColorStop(1, '#ffffff');
+  g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+  return tex(c);
+}

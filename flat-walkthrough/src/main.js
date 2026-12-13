@@ -136,6 +136,7 @@ function setupShot(i) {
   scene.environmentIntensity = cur.env ?? .35;
   world.mats.floor.envMapIntensity = cur.floorEnv ?? 1; world.mats.floor.clearcoat = cur.floorEnv != null ? .12 : .35;
   renderer.toneMappingExposure = cur.exposure ?? 1.0;
+  camera.near = cur.near ?? .03; camera.far = cur.far ?? 120; camera.updateProjectionMatrix();
   bokeh.enabled = !!cur.dof;
   grade.uniforms.warmth.value = cur.warmth ?? 1;
   cur._pos = new THREE.CatmullRomCurve3(cur.keys.map(k => new THREE.Vector3(...k.p)), false, 'centripetal');
@@ -157,6 +158,7 @@ function applyTime(t) {
   if (cur.dof) { bokeh.uniforms.focus.value = camera.position.distanceTo(tmpT) * (cur.dof.focusMul ?? 1); bokeh.uniforms.aperture.value = cur.dof.aperture; bokeh.uniforms.maxblur.value = cur.dof.maxblur ?? .008; }
   // animation
   world.animated.fans.forEach((f, i) => { f.userData.rotor.rotation.y = -(t + (cur.timeOffset || 0)) * 2.4 - i * 1.3; });
+  for (const f of world.animated.updaters) f(t);
   const [hl, hr] = world.animated.doors.entry;
   const open = cur.doorOpen ? ease((t - cur.doorOpen[0]) / (cur.doorOpen[1] - cur.doorOpen[0])) * 1.95 : (cur.doorsOpen ? 1.95 : 0);
   hl.rotation.y = -Math.PI / 2 - open; hr.rotation.y = -Math.PI / 2 + open;

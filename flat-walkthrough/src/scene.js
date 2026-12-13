@@ -433,7 +433,7 @@ export async function buildWorld(scene, renderer) {
   for (const k of ['brick']) { mats[k].map.repeat.set(.5, .5); mats[k].bumpMap.repeat.set(.5, .5); }
   mats.slat.map.repeat.set(1 / slat.unit, 1 / 2.4); mats.slat.bumpMap.repeat.set(1 / slat.unit, 1 / 2.4);
 
-  const sets = {}; const animated = { fans: [], beads: [], doors: {} };
+  const sets = {}; const animated = { fans: [], beads: [], doors: {}, updaters: [] };
   const mk = (name, ox = 0, oz = 0) => { const g = new THREE.Group(); g.name = name; g.position.set(ox, 0, oz); scene.add(g); sets[name] = g; return g; };
 
   // =============================== LIVING + DINING + KITCHEN (origin)
@@ -447,10 +447,10 @@ export async function buildWorld(scene, renderer) {
   wallX(L, mats.wall, 0, -WT / 2, 4.4 + WT / 2, [{ a: 1.0, b: 3.4, y0: .85, y1: 2.35 }]); // north with window
   wallZ(L, mats.wall, 4.4, 0, 4.0);
   wallZ(L, mats.wall, 0, 0, 4.0, [{ a: 2.6, b: 3.6, y1: 2.15 }]); // west, entrance
-  wallZ(D, mats.wall, 0, 4.0, 7.2); // dining west
+  wallZ(D, mats.wall, 0, 4.0, 7.2, [{ a: 6.15, b: 7.0, y1: 2.15 }]); // dining west, TV-bedroom door just past the table
   wallX(L, mats.wall, 4.0, 0, 7.2, [{ a: 2.45, b: 4.2, y1: 2.25 }]); // mural wall: doorway left, mural right
   wallZ(D, mats.wall, 3.2, 4.0, 7.2, [{ a: 5.7, b: 6.7, y1: 2.15 }]);
-  wallX(D, mats.wall, 7.2, 0, 6.0);
+  wallX(D, mats.wall, 7.2, 0, 6.0, [{ a: 2.25, b: 3.03, y1: 2.1 }]); // washroom door in the dining area's far wall
   wallZ(D, mats.wall, 6.0, 4.0, 7.2, [{ a: 5.0, b: 6.4, y0: 1.55, y1: 2.15 }]);
   trims(L, mats, 0, 4.4, 0, 4.0); trims(D, mats, 0, 3.2, 4.0, 7.2); trims(D, mats, 3.2, 6.0, 4.0, 7.2, { cornice: false });
   // window behind curtain: glowing daylight
@@ -515,10 +515,39 @@ export async function buildWorld(scene, renderer) {
   mesh(tbl, new THREE.LatheGeometry(lp, 24), brassLamp, 0, .77, 0);
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .25; fanChair(tbl, mats, Math.sin(a) * .7, Math.cos(a) * .7, a + Math.PI); }
   tubeLight(D, WT / 2, 2.3, 5.3, new THREE.Vector3(1, 0, 0), 1.2, 9);
-  B(D, std({ color: 0xf2f2f2, roughness: .4 }), WT / 2, WT / 2 + .02, 1.2, 1.3, 6.0, 6.2);
-  // towel shelf
-  B(D, std({ color: 0x6b5a48, roughness: .6 }), WT / 2, WT / 2 + .32, .95, .98, 6.5, 7.0);
-  RB(D, std({ color: 0xf4f2ee, roughness: 1 }), .3, .12, .48, .04, WT / 2 + .16, 1.04, 6.75);
+  B(D, std({ color: 0xf2f2f2, roughness: .4 }), WT / 2, WT / 2 + .02, 1.2, 1.3, 5.75, 5.95);
+  // ---- wash area inside the dining space: basin + mirror and washroom door on the far wall, TV-bedroom door (closed) on the west wall
+  {
+    D.updateMatrixWorld(true);
+    const frameMat = mats.doorWood;
+    const archZ = (x, a, b, h, dir) => {
+      const f = x + dir * WT / 2, x0 = Math.min(f, f + dir * .022), x1 = Math.max(f, f + dir * .022);
+      B(D, frameMat, x0, x1, 0, h + .07, a - .07, a); B(D, frameMat, x0, x1, 0, h + .07, b, b + .07); B(D, frameMat, x0, x1, h, h + .07, a - .07, b + .07);
+    };
+    const archX = (z, a, b, h, dir) => {
+      const f = z + dir * WT / 2, z0 = Math.min(f, f + dir * .022), z1 = Math.max(f, f + dir * .022);
+      B(D, frameMat, a - .07, a, 0, h + .07, z0, z1); B(D, frameMat, b, b + .07, 0, h + .07, z0, z1); B(D, frameMat, a - .07, b + .07, h, h + .07, z0, z1);
+    };
+    archZ(0, 6.15, 7.0, 2.15, 1); archX(7.2, 2.25, 3.03, 2.1, -1);
+    const dTV = door(D, mats, .85, 2.13); dTV.position.set(.03, 0, 7.0); dTV.rotation.y = Math.PI / 2;
+    const dW = door(D, { ...mats, doorGloss: std({ color: 0xe9e5dc, roughness: .35 }) }, .8, 2.08); dW.position.set(2.25, 0, 7.2 - .03); dW.rotation.y = Math.PI; dW.scale.x = -1;
+    // basin
+    const bz = 7.2 - WT / 2, bx = 1.5;
+    const ceramic = new THREE.MeshPhysicalMaterial({ color: 0xf7f7f4, roughness: .12, clearcoat: 1, clearcoatRoughness: .05 });
+    mesh(D, new RoundedBoxGeometry(.52, .15, .42, 4, .045), ceramic, bx, .805, bz - .21);
+    const bowl = mesh(D, new THREE.CircleGeometry(.17, 48), std({ map: T.basinBowl(), roughness: .15 }), bx, .8805, bz - .22, false); bowl.rotation.x = -Math.PI / 2; bowl.scale.set(1.3, 1, 1);
+    const chrome = std({ color: 0xdedede, metalness: 1, roughness: .12 });
+    mesh(D, new THREE.CylinderGeometry(.022, .022, .12, 20), chrome, bx, .94, bz - .05);
+    const spout = mesh(D, new THREE.CylinderGeometry(.012, .012, .12, 12), chrome, bx, .99, bz - .1); spout.rotation.x = Math.PI / 2;
+    mesh(D, new THREE.CylinderGeometry(.02, .02, .6, 12), chrome, bx, .43, bz - .12);
+    mesh(D, new THREE.CylinderGeometry(.03, .032, .13, 20), std({ color: 0x3a7a5a, roughness: .3 }), bx + .19, .95, bz - .07);
+    mesh(D, new THREE.CylinderGeometry(.006, .006, .05, 8), std({ color: 0x222222 }), bx + .19, 1.04, bz - .07);
+    B(D, std({ color: 0x1a1a1a, roughness: .4 }), bx - .29, bx + .29, 1.12, 1.88, bz - .025, bz);
+    const pm = new Reflector(new THREE.PlaneGeometry(.5, .7), { textureWidth: 512, textureHeight: 720, color: 0xb8b8b8, clipBias: .003 });
+    pm.position.set(bx, 1.5, bz - .027); pm.rotation.y = Math.PI; D.add(pm);
+    mesh(D, new THREE.BoxGeometry(.5, .03, .06), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.3, 2.0) }), bx, 1.95, bz - .05, false);
+    const ledL = new THREE.RectAreaLight(0xfff2dc, 4, .5, .06); ledL.position.set(bx, 1.94, bz - .08); D.add(ledL); ledL.lookAt(bx + D.position.x, 1.2, bz - .6);
+  }
   // ---- kitchen
   const K = D; D.updateMatrixWorld(true);
   const cab = std({ color: 0x14161c, roughness: .35, metalness: .1 }), steel = std({ color: 0xc9cbcf, metalness: .9, roughness: .3 });
@@ -810,13 +839,144 @@ export async function buildWorld(scene, renderer) {
   // net
   const net = T.netTexture();
   const netM = std({ map: net, transparent: true, alphaTest: .3, side: THREE.DoubleSide, roughness: .9 });
-  const n1 = mesh(BC, new THREE.PlaneGeometry(5.5, 1.5), netM, 1.5, 1.7, 2.45, false); n1.rotation.y = Math.PI / 2;
+  const n1 = mesh(BC, new THREE.PlaneGeometry(1.4, 1.5), netM, 1.5, 1.7, 4.5, false); n1.rotation.y = Math.PI / 2;
   const netM2 = netM.clone(); netM2.map = repeatTex(net, 4, 3); mesh(BC, new THREE.PlaneGeometry(1.7, 1.5), netM2, .8, 1.7, -.2, false);
-  // night city backdrop
-  const city = new THREE.Mesh(new THREE.CylinderGeometry(30, 30, 18, 64, 1, true, Math.PI * .1, Math.PI * 1.1), new THREE.MeshBasicMaterial({ map: T.cityTexture(), side: THREE.BackSide, color: new THREE.Color(.8, .8, .85) }));
-  city.position.set(0, 3, 2.5); city.material.map.wrapS = THREE.RepeatWrapping; BC.add(city);
-  for (let i = 0; i < 40; i++) { const l = mesh(BC, new THREE.SphereGeometry(rr(.03, .08), 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(rr(3, 6), rr(2, 4), rr(1, 2)) }), rr(8, 22), rr(-3, 3), rr(-10, 12), false); }
-  const moon = new THREE.HemisphereLight(0x5570a0, 0x101018, .4); BC.add(moon);
+  // ---- golden-hour street below (3rd floor): road, traffic, people, buildings, metro viaduct
+  {
+    const G0 = -10, upd = animated.updaters;
+    const sk = new THREE.Mesh(new THREE.SphereGeometry(420, 48, 24), new THREE.MeshBasicMaterial({ map: T.duskSky(), side: THREE.BackSide, color: new THREE.Color(1.25, 1.2, 1.15) }));
+    BC.add(sk);
+    const sun = mesh(BC, new THREE.SphereGeometry(9, 24, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 6, 3) }), 300, 22, 270, false);
+    const skl = new THREE.Mesh(new THREE.CylinderGeometry(260, 260, 40, 96, 1, true), new THREE.MeshBasicMaterial({ map: T.duskSkyline(), side: THREE.BackSide, transparent: true, alphaTest: .4, color: new THREE.Color(1.1, 1.05, 1.1) }));
+    skl.position.set(0, G0 + 20, 0); skl.material.map.repeat.set(3, 1); BC.add(skl);
+    const ground = mesh(BC, new THREE.PlaneGeometry(600, 600), std({ color: 0x7a7060, roughness: 1 }), 100, G0 - .02, 0, false); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = false;
+    const roadT = T.roadTexture(); roadT.repeat.set(1, 400 / 48);
+    const road = mesh(BC, new THREE.PlaneGeometry(12, 400), std({ map: roadT, roughness: .8 }), 15, G0, 0, false); road.rotation.x = -Math.PI / 2;
+    const kerbY = std({ color: 0xd8c040, roughness: .7 }), paver = std({ color: 0xb8a48a, roughness: .9 }), kerbW = std({ color: 0xc8c4bc, roughness: .8 });
+    B(BC, kerbY, 14.6, 15.4, G0, G0 + .3, -200, 200, { cast: false });
+    B(BC, paver, 6.6, 9, G0, G0 + .15, -200, 200, { cast: false }); B(BC, paver, 21, 23.4, G0, G0 + .15, -200, 200, { cast: false });
+    B(BC, kerbW, 8.85, 9, G0, G0 + .18, -200, 200, { cast: false }); B(BC, kerbW, 21, 21.15, G0, G0 + .18, -200, 200, { cast: false });
+    B(BC, std({ color: 0xe0d6c4, roughness: .9 }), 6.4, 6.6, G0, G0 + 1.6, -200, 200); // compound wall
+    const grass = mesh(BC, new THREE.PlaneGeometry(4.8, 400), std({ color: 0x5e7a3a, roughness: 1 }), 4.0, G0 + .01, 0, false); grass.rotation.x = -Math.PI / 2;
+    // facade of our own building below the balcony
+    B(BC, mats.wallWhite, 1.45, 1.66, G0, -.02, -12, 18);
+    for (let k = 1; k <= 3; k++) B(BC, std({ color: 0xcfcac0, roughness: .5 }), 1.42, 1.9, -k * 3.2 + .95, -k * 3.2 + 1.0, -12, 18);
+    // trees (neem + gulmohar)
+    const leafG = std({ color: 0x3f6e2a, roughness: .8 }), leafG2 = std({ color: 0x5a8a30, roughness: .8 }), flower = std({ color: 0xff5a1e, roughness: .7, emissive: 0x401000 }), bark = std({ color: 0x4a3a2c, roughness: 1 });
+    const blob = (r) => { const g = new THREE.IcosahedronGeometry(r, 4); const pp = g.attributes.position; for (let i = 0; i < pp.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(pp, i); v.multiplyScalar(1 + (T.fbm(v.x * .9 + 3, v.y * .9 + v.z * .7) - .5) * .5); pp.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); return g; };
+    const tree = (x, z, h, gul) => {
+      const t = mesh(BC, new THREE.CylinderGeometry(.18, .28, h * .55, 8), bark, x, G0 + h * .27, z, false);
+      for (let k = 0; k < 8; k++) mesh(BC, blob(rr(1.0, 1.8)), (gul && k % 3 === 1) ? flower : (k % 2 ? leafG : leafG2), x + rr(-1.4, 1.4), G0 + h * rr(.62, .85), z + rr(-1.4, 1.4), false);
+    };
+    for (let z = -60; z < 140; z += rr(14, 22)) tree(7.8, z, rr(6.5, 8.5), rnd() < .45);
+    for (let z = -50; z < 140; z += rr(16, 26)) tree(22.4, z, rr(6, 8), rnd() < .4);
+    for (const z of [-6, 9]) tree(3.6, z, 5.5, false);
+    // street lights
+    const poleM = std({ color: 0x8a8e94, metalness: .6, roughness: .4 }), lampM = new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 3.2, 2.2) });
+    for (let z = -80; z < 160; z += 26) for (const [x, dir] of [[14.8, 1], [15.2, -1]]) {
+      mesh(BC, new THREE.CylinderGeometry(.07, .1, 8.5, 8), poleM, 15, G0 + 4.25, z, false);
+      B(BC, poleM, Math.min(15, 15 + dir * 2.2), Math.max(15, 15 + dir * 2.2), G0 + 8.3, G0 + 8.4, z - .05, z + .05, { cast: false });
+      B(BC, lampM, Math.min(15 + dir * 1.6, 15 + dir * 2.3), Math.max(15 + dir * 1.6, 15 + dir * 2.3), G0 + 8.22, G0 + 8.3, z - .12, z + .12, { cast: false });
+    }
+    // buildings across the road and beyond
+    const palettes = ['#e8dcc4', '#f0c8a0', '#d8e0e4', '#f4ecdc', '#e4b49a', '#c8d8c0', '#efe0b0'];
+    const facades = palettes.map(c => T.facadeTextures(c));
+    const bldg = (x0, x1, z0, z1, h) => {
+      const w = x1 - x0, d = z1 - z0, g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv;
+      const fw = [d, d, w, w, w, w];
+      for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * fw[f] / 24, uv.getY(i) * h / 24); }
+      const F = facades[Math.floor(rnd() * facades.length)];
+      const m = std({ map: F.map, emissiveMap: F.emissiveMap, emissive: 0xffffff, emissiveIntensity: 1.6, roughness: .85 });
+      mesh(BC, g, m, (x0 + x1) / 2, G0 + h / 2, (z0 + z1) / 2, false);
+      B(BC, std({ color: 0xbab2a4, roughness: .9 }), x0 - .2, x1 + .2, G0 + h, G0 + h + .9, z0 - .2, z1 + .2, { cast: false }); // parapet
+      if (rnd() < .5) mesh(BC, new THREE.CylinderGeometry(.7, .7, 1.4, 12), std({ color: 0x222222, roughness: .6 }), x0 + 2, G0 + h + 1.6, z0 + 2, false); // water tank
+    };
+    let z = -90;
+    while (z < 180) { const d = rr(12, 22); if (!(z < 47 && z + d > 39)) bldg(25, 25 + rr(12, 18), z, z + d, rr(9, 18)); z += d + rr(3, 9); }
+    z = -90;
+    while (z < 200) { const d = rr(14, 26); bldg(rr(52, 62), rr(70, 80), z, z + d, rr(18, 42)); z += d + rr(4, 12); }
+    z = 30;
+    while (z < 200) { const d = rr(12, 20); bldg(-40, rr(-30, -20), z, z + d, rr(10, 30)); z += d + rr(4, 10); }
+    // metro viaduct crossing at z = 43, deck ~13 m above the road
+    const conc = std({ color: 0xc9c4ba, roughness: .85 }), concD = std({ color: 0xa8a298, roughness: .9 });
+    const VZ = 43, VY = G0 + 12.5;
+    B(BC, conc, -120, 260, VY, VY + 1.6, VZ - 4.4, VZ + 4.4);
+    B(BC, concD, -120, 260, VY - .6, VY, VZ - 3.0, VZ + 3.0);
+    B(BC, conc, -120, 260, VY + 1.6, VY + 2.6, VZ - 4.4, VZ - 4.15); B(BC, conc, -120, 260, VY + 1.6, VY + 2.6, VZ + 4.15, VZ + 4.4);
+    for (let x = -105; x < 260; x += 30) {
+      const px = x + (15 - (-105 % 30 + 30) % 30) % 30;
+      mesh(BC, new THREE.CylinderGeometry(1.1, 1.2, 12.5, 20), conc, px, G0 + 6.25, VZ, false);
+      B(BC, conc, px - 1.2, px + 1.2, VY - 1.9, VY - .6, VZ - 3.4, VZ + 3.4);
+    }
+    // OHE masts
+    for (let x = -120; x < 260; x += 15) { B(BC, poleM, x - .08, x + .08, VY + 1.6, VY + 7.2, VZ - 4.1, VZ - 3.95, { cast: false }); B(BC, poleM, x - .05, x + .05, VY + 7.0, VY + 7.1, VZ - 4.1, VZ + 1.5, { cast: false }); }
+    B(BC, std({ color: 0x333333 }), -120, 260, VY + 6.4, VY + 6.43, VZ - 1.62, VZ - 1.58, { cast: false }); B(BC, std({ color: 0x333333 }), -120, 260, VY + 6.4, VY + 6.43, VZ + 1.58, VZ + 1.62, { cast: false });
+    // metro train: 3 coaches, white with magenta band, lit windows
+    const train = new THREE.Group(); BC.add(train);
+    const white = std({ color: 0xf4f4f2, roughness: .3, metalness: .2 }), band = std({ color: 0xc0287a, roughness: .35 }), glassM = std({ color: 0x1a2430, roughness: .1, metalness: .4 });
+    const winM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.1, 1.8) });
+    for (let c = 0; c < 3; c++) {
+      const cx = -c * 21.6, cg = new THREE.Group(); cg.position.x = cx; train.add(cg);
+      mesh(cg, new RoundedBoxGeometry(21, 3.6, 2.9, 4, .35), white, 0, VY + 1.6 + .55 + 1.8, -1.6 + VZ, false);
+      B(cg, band, -10.5, 10.5, VY + 2.45, VY + 2.75, VZ - 3.07, VZ - 3.04, { cast: false });
+      for (let w = -9; w <= 9; w += 2.2) B(cg, winM, w - .8, w + .8, VY + 3.15, VY + 4.15, VZ - 3.06, VZ - 3.03, { cast: false });
+      for (const dx of [-6.5, 6.5]) B(cg, glassM, dx - .65, dx + .65, VY + 2.3, VY + 4.6, VZ - 3.065, VZ - 3.035, { cast: false });
+      B(cg, std({ color: 0x2a2a2a }), -9, 9, VY + 1.6, VY + 2.2, VZ - 2.8, VZ - .4, { cast: false });
+      if (c === 0) { B(cg, glassM, 10.3, 10.52, VY + 3.0, VY + 4.5, VZ - 2.8, VZ - .4, { cast: false }); B(cg, new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5, 4.5) }), 10.4, 10.53, VY + 2.5, VY + 2.65, VZ - 2.7, VZ - 2.4, { cast: false }); }
+    }
+    upd.push(t => { train.position.x = -62 + 10.5 * t; });
+    // vehicles
+    const vehicles = [];
+    const tailM = new THREE.MeshBasicMaterial({ color: new THREE.Color(4, .3, .2) }), headM = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5, 4.4) });
+    const tyre = std({ color: 0x111111, roughness: .8 }), darkGlass = std({ color: 0x141a22, roughness: .08, metalness: .5 });
+    const lights = (g, len, w, y) => { for (const s of [-1, 1]) { B(g, headM, s * w * .32 - .12, s * w * .32 + .12, y, y + .1, len / 2 - .02, len / 2 + .02, { cast: false }); B(g, tailM, s * w * .34 - .1, s * w * .34 + .1, y, y + .08, -len / 2 - .02, -len / 2 + .02, { cast: false }); } };
+    const wheels = (g, len, w) => { for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const wh = mesh(g, new THREE.CylinderGeometry(.32, .32, .22, 14), tyre, sx * w / 2, .32, sz * len * .32, false); wh.rotation.z = Math.PI / 2; } };
+    const car = (col) => { const g = new THREE.Group(); const paint = new THREE.MeshPhysicalMaterial({ color: col, roughness: .25, metalness: .5, clearcoat: 1 });
+      mesh(g, new RoundedBoxGeometry(1.75, .7, 4.2, 3, .18), paint, 0, .62, 0, false); mesh(g, new RoundedBoxGeometry(1.55, .6, 2.2, 3, .2), darkGlass, 0, 1.18, -.2, false);
+      mesh(g, new RoundedBoxGeometry(1.5, .08, 2.0, 2, .04), paint, 0, 1.49, -.2, false); wheels(g, 4.2, 1.6); lights(g, 4.2, 1.75, .7); return g; };
+    const auto = () => { const g = new THREE.Group(); mesh(g, new RoundedBoxGeometry(1.3, .9, 2.6, 3, .2), std({ color: 0x1e7a3a, roughness: .4 }), 0, .75, 0, false);
+      mesh(g, new RoundedBoxGeometry(1.35, .12, 2.0, 2, .05), std({ color: 0xe8c81a, roughness: .4 }), 0, 1.8, -.2, false); B(g, std({ color: 0x111111 }), -.62, .62, 1.2, 1.78, -1.1, .7, { cast: false });
+      for (const [x, zz] of [[0, 1.0], [-.55, -.8], [.55, -.8]]) { const wh = mesh(g, new THREE.CylinderGeometry(.22, .22, .14, 12), tyre, x, .22, zz, false); wh.rotation.z = Math.PI / 2; }
+      lights(g, 2.6, 1.0, .9); return g; };
+    const bus = () => { const g = new THREE.Group(); mesh(g, new RoundedBoxGeometry(2.5, 2.8, 11, 3, .2), std({ color: 0x6a2a8a, roughness: .35, metalness: .2 }), 0, 1.8, 0, false);
+      B(g, darkGlass, -1.27, 1.27, 1.9, 2.8, -5.0, 5.0, { cast: false }); wheels(g, 11, 2.3); lights(g, 11, 2.5, .9); return g; };
+    const scooter = (col) => { const g = new THREE.Group(); B(g, std({ color: col, roughness: .3 }), -.18, .18, .3, .8, -.8, .8);
+      for (const zz of [-.6, .6]) { const wh = mesh(g, new THREE.CylinderGeometry(.25, .25, .1, 12), tyre, 0, .25, zz, false); wh.rotation.z = Math.PI / 2; }
+      mesh(g, new THREE.CapsuleGeometry(.2, .5, 4, 8), std({ color: [0x2a4a8a, 0xe0e0e0, 0x8a1a1a, 0x333333][Math.floor(rnd() * 4)], roughness: .8 }), 0, 1.25, -.1, false);
+      mesh(g, new THREE.SphereGeometry(.15, 12, 10), std({ color: [0x111111, 0xc01818, 0xf0f0f0][Math.floor(rnd() * 3)], roughness: .3 }), 0, 1.75, -.05, false);
+      B(g, headM, -.08, .08, .85, .95, .82, .86, { cast: false }); return g; };
+    const cols = [0xf2f2f2, 0xb02020, 0x9aa0a8, 0x1a3a7a, 0x111111, 0xe8e8e8, 0x8a0f1a, 0xd8d0c0, 0x2a6a8a, 0xf2f2f2];
+    const lanes = [[10.4, -1], [13.0, -1], [17.0, 1], [19.6, 1]];
+    const spawn = (g, lane, z0, v) => { BC.add(g); const [x, dir] = lanes[lane]; g.position.x = x + rr(-.25, .25); if (dir < 0) g.rotation.y = Math.PI; vehicles.push({ g, z0, v: v * dir }); };
+    for (let i = 0; i < 10; i++) spawn(car(cols[i]), i % 4, rr(-120, 140), rr(9, 13));
+    for (let i = 0; i < 4; i++) spawn(auto(), (i + 1) % 4, rr(-120, 140), rr(7, 9));
+    spawn(bus(), 1, 30, 8); spawn(bus(), 2, -60, 8.5);
+    for (let i = 0; i < 7; i++) spawn(scooter(cols[(i * 3) % cols.length]), [0, 3, 1, 2][i % 4], rr(-120, 140), rr(10, 14));
+    // people on the footpaths
+    const people = [];
+    const clothes = [0xd81b60, 0xff8f00, 0x00897b, 0xfdd835, 0xf5f5f5, 0x3949ab, 0xe53935, 0x8e24aa, 0x43a047, 0xffb300];
+    const skin = [0x8d5524, 0xa86b3c, 0xc68642, 0x7a4a2a];
+    for (let i = 0; i < 22; i++) {
+      const g = new THREE.Group(), side = i % 2, dir = rnd() < .5 ? 1 : -1;
+      const c = std({ color: clothes[i % clothes.length], roughness: .85 }), legM = std({ color: rnd() < .5 ? 0x2a2a3a : clothes[(i + 3) % clothes.length], roughness: .9 });
+      const legs = [];
+      for (const s of [-1, 1]) { const lg = new THREE.Group(); lg.position.set(s * .1, .85, 0); g.add(lg); B(lg, legM, -.06, .06, -.85, 0, -.06, .06); legs.push(lg); }
+      mesh(g, new THREE.CapsuleGeometry(.19, .45, 4, 10), c, 0, 1.2, 0, false);
+      mesh(g, new THREE.SphereGeometry(.11, 12, 10), std({ color: skin[i % 4], roughness: .7 }), 0, 1.66, 0, false);
+      mesh(g, new THREE.SphereGeometry(.115, 12, 10, 0, Math.PI * 2, 0, Math.PI / 2), std({ color: 0x0c0a08, roughness: .6 }), 0, 1.68, -.01, false);
+      g.position.set(side ? rr(21.6, 23) : rr(7.0, 8.4), G0 + .15, 0); if (dir < 0) g.rotation.y = Math.PI;
+      BC.add(g); people.push({ g, legs, z0: rr(-30, 50), v: rr(1.0, 1.5) * dir, ph: rnd() * 6 });
+    }
+    upd.push(t => {
+      for (const o of vehicles) { const L = 300; let zz = ((o.z0 + o.v * t + 150) % L + L) % L - 150; o.g.position.z = zz; o.g.position.y = G0; }
+      for (const p of people) { p.g.position.z = p.z0 + p.v * t; const a = Math.sin(t * 5.2 + p.ph) * .35; p.legs[0].rotation.x = a; p.legs[1].rotation.x = -a; }
+    });
+    // golden-hour light
+    const hemiS = new THREE.HemisphereLight(0xa8bce8, 0x8a6a50, 2.0); BC.add(hemiS);
+    const sunL = new THREE.DirectionalLight(0xffb27a, 4.5); sunL.position.set(60, 7, 52); sunL.target.position.set(.7, 0, 2.5); BC.add(sunL, sunL.target);
+    sunL.castShadow = true; sunL.shadow.mapSize.set(2048, 2048); sunL.shadow.bias = -.0005; sunL.shadow.normalBias = .02;
+    Object.assign(sunL.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 50, far: 100 });
+  }
   // sliding window
   B(BC, std({ color: 0xbdbdbd, metalness: .6, roughness: .4 }), WT / 2, WT / 2 + .05, .7, 2.2, 1.8, 3.8);
   const glass = mesh(BC, new THREE.PlaneGeometry(1.9, 1.4), new THREE.MeshPhysicalMaterial({ color: 0x2a2e34, roughness: .05, metalness: .2, clearcoat: 1 }), WT / 2 + .03, 1.45, 2.8); glass.rotation.y = Math.PI / 2;
