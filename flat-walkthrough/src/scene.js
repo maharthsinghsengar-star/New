@@ -447,10 +447,10 @@ export async function buildWorld(scene, renderer) {
   wallX(L, mats.wall, 0, -WT / 2, 4.4 + WT / 2, [{ a: 1.0, b: 3.4, y0: .85, y1: 2.35 }]); // north with window
   wallZ(L, mats.wall, 4.4, 0, 4.0);
   wallZ(L, mats.wall, 0, 0, 4.0, [{ a: 2.6, b: 3.6, y1: 2.15 }]); // west, entrance
-  wallZ(D, mats.wall, 0, 4.0, 7.2, [{ a: 6.15, b: 7.0, y1: 2.15 }]); // dining west, TV-bedroom door just past the table
+  wallZ(D, mats.wall, 0, 4.0, 7.2); // dining west
   wallX(L, mats.wall, 4.0, 0, 7.2, [{ a: 2.45, b: 4.2, y1: 2.25 }]); // mural wall: doorway left, mural right
-  wallZ(D, mats.wall, 3.2, 4.0, 7.2, [{ a: 5.7, b: 6.7, y1: 2.15 }]);
-  wallX(D, mats.wall, 7.2, 0, 6.0, [{ a: 2.25, b: 3.03, y1: 2.1 }]); // washroom door in the dining area's far wall
+  wallZ(D, mats.wall, 3.2, 4.0, 7.2, [{ a: 4.2, b: 5.2, y1: 2.15 }, { a: 5.6, b: 6.4, y1: 2.1 }]); // kitchen opening, washroom door
+  wallX(D, mats.wall, 7.2, 0, 6.0, [{ a: .75, b: 1.6, y1: 2.15 }]); // TV-room door in the far wall // washroom door in the dining area's far wall
   wallZ(D, mats.wall, 6.0, 4.0, 7.2, [{ a: 5.0, b: 6.4, y0: 1.55, y1: 2.15 }]);
   trims(L, mats, 0, 4.4, 0, 4.0); trims(D, mats, 0, 3.2, 4.0, 7.2); trims(D, mats, 3.2, 6.0, 4.0, 7.2, { cornice: false });
   // window behind curtain: glowing daylight
@@ -528,11 +528,11 @@ export async function buildWorld(scene, renderer) {
       const f = z + dir * WT / 2, z0 = Math.min(f, f + dir * .022), z1 = Math.max(f, f + dir * .022);
       B(D, frameMat, a - .07, a, 0, h + .07, z0, z1); B(D, frameMat, b, b + .07, 0, h + .07, z0, z1); B(D, frameMat, a - .07, b + .07, h, h + .07, z0, z1);
     };
-    archZ(0, 6.15, 7.0, 2.15, 1); archX(7.2, 2.25, 3.03, 2.1, -1);
-    const dTV = door(D, mats, .85, 2.13); dTV.position.set(.03, 0, 7.0); dTV.rotation.y = Math.PI / 2;
-    const dW = door(D, { ...mats, doorGloss: std({ color: 0xe9e5dc, roughness: .35 }) }, .8, 2.08); dW.position.set(2.25, 0, 7.2 - .03); dW.rotation.y = Math.PI; dW.scale.x = -1;
+    archZ(3.2, 5.6, 6.4, 2.1, -1); archX(7.2, .75, 1.6, 2.15, -1);
+    const dTV = door(D, mats, .85, 2.13); dTV.position.set(1.6, 0, 7.2 - .03); dTV.rotation.y = Math.PI;
+    const dW = door(D, { ...mats, doorGloss: std({ color: 0xe9e5dc, roughness: .35 }) }, .8, 2.08); dW.position.set(3.2 - .03, 0, 5.6); dW.rotation.y = -Math.PI / 2;
     // basin
-    const bz = 7.2 - WT / 2, bx = 1.5;
+    const bz = 7.2 - WT / 2, bx = 2.75;
     const ceramic = new THREE.MeshPhysicalMaterial({ color: 0xf7f7f4, roughness: .12, clearcoat: 1, clearcoatRoughness: .05 });
     mesh(D, new RoundedBoxGeometry(.52, .15, .42, 4, .045), ceramic, bx, .805, bz - .21);
     const bowl = mesh(D, new THREE.CircleGeometry(.17, 48), std({ map: T.basinBowl(), roughness: .15 }), bx, .8805, bz - .22, false); bowl.rotation.x = -Math.PI / 2; bowl.scale.set(1.3, 1, 1);
@@ -554,14 +554,14 @@ export async function buildWorld(scene, renderer) {
   const granite = std({ map: T.graniteTexture(), roughness: .35 }), tile = std({ map: T.kitchenTile(), roughness: .2 });
   tile.map.repeat.set(1 / .6, 1 / .6);
   // counters: east (x 5.35..6.0, z 4.6..7.2), south (x 3.9..6.0, z 6.6..7.2)
-  B(K, cab, 5.37, 5.93, .08, .84, 4.6, 7.13); B(K, cab, 3.9, 5.93, .08, .84, 6.57, 7.13);
-  B(K, granite, 5.32, 5.93, .84, .89, 4.55, 7.13); B(K, granite, 3.85, 5.93, .84, .89, 6.55, 7.13);
+  B(K, cab, 5.37, 5.93, .08, .84, 4.6, 7.13); B(K, cab, 4.0, 5.93, .08, .84, 6.57, 7.13);
+  B(K, granite, 5.32, 5.93, .84, .89, 4.55, 7.13); B(K, granite, 3.98, 5.93, .84, .89, 6.55, 7.13);
   for (let z = 4.65; z < 6.5; z += .5) { B(K, std({ color: 0x050608, roughness: .6 }), 5.364, 5.37, .1, .82, z + .48, z + .5); mesh(K, new THREE.CylinderGeometry(.006, .006, .1, 8), steel, 5.35, .7, z + .4).rotation.x = Math.PI / 2; }
   for (const yy of [.3, .55, .75]) { const h = mesh(K, new THREE.CylinderGeometry(.006, .006, .1, 8), steel, 5.35, yy, 5.1); h.rotation.x = Math.PI / 2; }
   for (let x = 4.0; x < 5.3; x += .5) { const h = mesh(K, new THREE.CylinderGeometry(.006, .006, .1, 8), steel, x + .4, .7, 6.55); h.rotation.z = Math.PI / 2; }
   // backsplash tiles
   const tl = (x0, x1, z0, z1) => { B(K, tile, x0, x1, .89, 1.55, z0, z1, { cast: false }); };
-  tl(5.92, 5.93, 4.6, 7.13); tl(3.85, 5.93, 7.12, 7.13);
+  tl(5.92, 5.93, 4.6, 7.13); tl(3.98, 5.93, 7.12, 7.13);
   // window (east) with grill, outside light
   const kwin = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .6), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 1.35, 1.45) })); kwin.position.set(6.12, 1.85, 5.7); kwin.rotation.y = -Math.PI / 2; K.add(kwin);
   for (let z = 5.0; z <= 6.4; z += .1) B(K, steel, 6.0, 6.02, 1.55, 2.15, z - .006, z + .006);
@@ -576,8 +576,8 @@ export async function buildWorld(scene, renderer) {
   mesh(K, new THREE.CylinderGeometry(.01, .01, .2, 8), steel, 5.2, 1.0, 7.08);
   RB(K, std({ color: 0xf4f4f4, roughness: .3 }), .2, .42, .32, .03, 5.78, 1.85, 6.8);
   RB(K, std({ color: 0x2456a8, roughness: .2 }), .21, .2, .12, .02, 5.74, 1.95, 6.8);
-  RB(K, std({ color: 0xbfc3c8, metalness: .8, roughness: .35 }), .66, 1.75, .66, .03, 3.68, .875, 4.45);
-  B(K, std({ color: 0x8a8c90, metalness: .8, roughness: .3 }), 3.98, 4.04, .5, 1.5, 4.79, 4.81);
+  RB(K, std({ color: 0xbfc3c8, metalness: .8, roughness: .35 }), .66, 1.75, .66, .03, 3.62, .875, 6.8);
+  B(K, std({ color: 0x8a8c90, metalness: .8, roughness: .3 }), 3.92, 3.98, .5, 1.5, 6.49, 6.51);
   // upper cabinets
   B(K, std({ color: 0xd8a898, roughness: .25 }), 3.3, 4.7, 1.95, 2.6, 4.07, 4.42); B(K, cab, 4.1, 5.5, 1.7, 2.35, 6.75, 7.13);
   for (const x of [4.5, 4.6, 4.9, 5.0]) mesh(K, new THREE.CylinderGeometry(.006, .006, .1, 8), steel, x, 1.85, 6.74).rotation.x = 0;
