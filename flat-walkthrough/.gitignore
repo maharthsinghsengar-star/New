@@ -3,3 +3,4 @@ out/parts/
 out/*.log
 out/blender/
 review/
+out/*.mp4
