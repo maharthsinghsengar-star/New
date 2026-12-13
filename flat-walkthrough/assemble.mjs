@@ -4,6 +4,8 @@ const OUT = process.env.OUT || 'out/parts';
 const { shots, FPS, jobs } = JSON.parse(fs.readFileSync(`${OUT}/jobs.json`));
 const XF = 1.0, final = process.argv[2] || 'out/sukoon-stay-walkthrough.mp4';
 const shotFiles = shots.map((s, i) => {
+  const bl = `${OUT}/${s.name}.blender.mp4`;
+  if (fs.existsSync(bl)) { console.log('using Blender render for', s.name); return { f: bl, dur: Math.round(s.dur * FPS) / FPS }; }
   const parts = jobs.filter(j => j.i === i).map(j => j.file);
   for (const p of parts) if (!fs.existsSync(p)) throw new Error('missing ' + p);
   const list = `${OUT}/${s.name}.txt`; fs.writeFileSync(list, parts.map(p => `file '${p.split('/').pop()}'`).join('\n'));

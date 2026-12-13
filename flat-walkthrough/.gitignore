@@ -1,3 +1,4 @@
 node_modules/
 out/parts/
 out/*.log
+out/blender/

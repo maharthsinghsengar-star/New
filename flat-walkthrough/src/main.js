@@ -182,6 +182,7 @@ window.ready = true;
 // ---------- export to Blender: set geometry (glTF) + camera + lights as JSON
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 window.flat.exportShot = async (i, f) => {
+  world.animated.fans.forEach((fa, k) => { fa.userData.rotor.name = `FANROTOR_${k}`; });
   setupShot(i); applyTime(f / FPS); camera.updateMatrixWorld(true);
   scene.updateMatrixWorld(true);
   const exp = new THREE.Scene();
@@ -207,4 +208,12 @@ window.flat.exportShot = async (i, f) => {
   const glb = await new GLTFExporter().parseAsync(exp, { binary: true, onlyVisible: true, maxTextureSize: 2048 });
   const bytes = new Uint8Array(glb); let s = ''; for (let k = 0; k < bytes.length; k += 32768) s += String.fromCharCode.apply(null, bytes.subarray(k, k + 32768));
   return { glb: btoa(s), lights, camera: { m: camera.matrixWorld.elements.slice(), fov: camera.fov, aspect: camera.aspect } };
+};
+
+// per-frame camera + fan data for Blender animation
+window.flat.exportAnim = (i) => {
+  const { frames } = setupShot(i); const cams = [];
+  world.animated.fans.forEach((f, k) => { f.userData.rotor.name = `FANROTOR_${k}`; });
+  for (let f = 0; f < frames; f++) { applyTime(f / FPS); camera.updateMatrixWorld(true); cams.push({ m: camera.matrixWorld.elements.slice(), fov: camera.fov }); }
+  return { name: SHOTS[i].name, frames, fps: FPS, cams, fanSpeed: 2.4, label: SHOTS[i].label || null, kicker: SHOTS[i].kicker || null, dur: SHOTS[i].dur };
 };
