@@ -638,23 +638,20 @@ export async function buildWorld(scene, renderer) {
 
   // ================================ BEDROOM 2 (blue comforter + TV) offset x=40
   const B2 = mk('bed2', 40, 0);
-  floorCeil(B2, mats, 0, 4.2, -2.4, 5.4);
-  wallX(B2, mats.wall, 0, 0, 4.2, [{ a: 3.3, b: 4.05, y1: 2.15 }]);
-  wallZ(B2, mats.wall, 0, -2.4, 5.4, [{ a: .45, b: 1.3, y1: 2.15 }]); wallZ(B2, mats.wall, 4.2, -2.4, 5.4, [{ a: 3.65, b: 4.55, y1: 2.15 }]); wallX(B2, mats.wall, 5.4, 0, 4.2, [{ a: 1.4, b: 2.7, y0: .98, y1: 1.98 }]);
-  wallX(B2, mats.wall, -2.4, 2.6, 4.2); wallZ(B2, mats.wall, 2.6, -2.4, 0);
+  floorCeil(B2, mats, 0, 4.2, 0, 5.4);
+  wallX(B2, mats.wall, 0, 0, 4.2);
+  wallZ(B2, mats.wall, 0, 0, 5.4, [{ a: .45, b: 1.3, y1: 2.15 }]); wallZ(B2, mats.wall, 4.2, 0, 5.4, [{ a: .2, b: 1.05, y1: 2.15 }]); wallX(B2, mats.wall, 5.4, 0, 4.2, [{ a: 1.4, b: 2.7, y0: .98, y1: 1.98 }]);
   trims(B2, mats, 0, 4.2, 0, 5.4, { cornice: false });
   B(B2, mats.wall, WT / 2, .4, 2.55, H, 0, 5.4); B(B2, mats.wall, 3.75, 4.2 - WT / 2, 2.55, H, 0, 5.4); // beams
   B(B2, mats.wall, 3.5, 4.2, 2.3, 2.55, 0, 5.4);
-  const tvs = new THREE.BoxGeometry(2.9, H, .02); tvs.translate(1.85, H / 2, WT / 2 + .01); worldUV(tvs, 1); mesh(B2, tvs, mats.slat);
+  const tvs = new THREE.BoxGeometry(3.3, H, .02); tvs.translate(2.05, H / 2, WT / 2 + .01); worldUV(tvs, 1); mesh(B2, tvs, mats.slat);
   RB(B2, std({ color: 0x0a0a0c, roughness: .4 }), .82, .48, .05, .01, 1.85, 1.5, WT / 2 + .05);
   mesh(B2, new THREE.PlaneGeometry(.79, .45), new THREE.MeshPhysicalMaterial({ color: 0x050608, roughness: .08, clearcoat: 1 }), 1.85, 1.5, WT / 2 + .076);
   tubeLight(B2, 1.85, 2.3, WT / 2 + .02, new THREE.Vector3(0, 0, 1), 1.0, 8);
-  const d2 = door(B2, mats, .75, 2.12); d2.position.set(4.05, 0, WT / 2); d2.rotation.y = Math.PI / 2 + .25; d2.scale.x = -1;
+  // main entrance: side wall next to the TV corner; the door stands open into the room
+  const d2 = door(B2, mats, .8, 2.12); d2.position.set(4.2 - WT / 2, 0, .22); d2.rotation.y = Math.PI + .2;
   const d3 = door(B2, mats, .85, 2.12); d3.position.set(WT / 2 + .02, 0, .45); d3.rotation.y = -Math.PI / 2;
   // room beyond right door
-  tubeLight(B2, 3.3, 2.3, -2.4 + WT / 2, new THREE.Vector3(0, 0, 1), 1.0, 6);
-  B(B2, std({ color: 0xcfd3d8, metalness: .6, roughness: .4 }), 2.9, 3.6, .9, .92, -1.0, -.6);
-  RB(B2, std({ color: 0xf4f2ee, roughness: 1 }), .4, .08, .3, .03, 3.2, .97, -.8);
   curtain(B2, mats, 2.3, 3.4, .2, 2.5, .125, 1, { axis: 'z' });
   const b2 = bed(B2, mats, { w: 1.7, l: 2.0, sheet: std({ map: T.fabricTexture([236, 236, 232], 10), roughness: .9 }), quilt: std({ map: T.quiltTexture(), roughness: .85 }) });
   b2.rotation.y = Math.PI; b2.position.set(2.05, 0, 5.4);
@@ -663,15 +660,19 @@ export async function buildWorld(scene, renderer) {
   ceilingFan(B2, 2.1, 2.6); animated.fans.push(B2.children[B2.children.length - 1]);
   B(B2, std({ color: 0xc23a6a, roughness: 1 }), 3.5, 4.0, 0, .01, .5, .85);
   B(B2, std({ color: 0xeeeeee, roughness: .4 }), 4.2 - WT / 2 - .02, 4.2 - WT / 2, 1.1, 1.25, 1.6, 1.85);
-  // entrance: doorway in the right-hand side wall (x=4.2) from a short hallway
-  floorCeil(B2, mats, 4.2, 6.4, 3.0, 5.6);
-  wallX(B2, mats.wall, 3.0, 4.2, 6.4); wallX(B2, mats.wall, 5.6, 4.2, 6.4); wallZ(B2, mats.wall, 6.4, 3.0, 5.6);
-  trims(B2, mats, 4.2, 6.4, 3.0, 5.6, { cornice: false });
-  { const fr = std({ color: 0x2b150f, roughness: .4 });
-    B(B2, fr, 4.2 - WT / 2 - .01, 4.2 + WT / 2 + .01, 0, 2.2, 3.6, 3.65); B(B2, fr, 4.2 - WT / 2 - .01, 4.2 + WT / 2 + .01, 0, 2.2, 4.55, 4.6);
-    B(B2, fr, 4.2 - WT / 2 - .01, 4.2 + WT / 2 + .01, 2.15, 2.2, 3.6, 4.6);
-    const ed = door(B2, mats, .85, 2.12); ed.position.set(4.2 + WT / 2 + .03, 0, 4.53); ed.rotation.y = -1.45; }
-  tubeLight(B2, 5.3, 2.4, 3.0 + WT / 2, new THREE.Vector3(0, 0, 1), 1.0, 5);
+  // hallway outside the entrance (with the ironing board seen through the door)
+  floorCeil(B2, mats, 4.2, 6.6, -1.2, 2.4);
+  wallX(B2, mats.wall, -1.2, 4.2, 6.6); wallX(B2, mats.wall, 2.4, 4.2, 6.6); wallZ(B2, mats.wall, 6.6, -1.2, 2.4);
+  trims(B2, mats, 4.2, 6.6, -1.2, 2.4, { cornice: false });
+  { const fr = std({ color: 0x2b150f, roughness: .4 }), x0 = 4.2 - WT / 2 - .01, x1 = 4.2 + WT / 2 + .01;
+    B(B2, fr, x0, x1, 0, 2.2, .15, .2); B(B2, fr, x0, x1, 0, 2.2, 1.05, 1.1); B(B2, fr, x0, x1, 2.15, 2.2, .15, 1.1);
+    const steelI = std({ color: 0xcfd3d8, metalness: .6, roughness: .4 });
+    B(B2, std({ color: 0xd9d4c8, roughness: .8 }), 5.2, 6.1, .88, .9, 1.75, 2.1);
+    for (const s2 of [-1, 1]) { const l = B(B2, steelI, 5.62, 5.66, 0, .9, 1.9, 1.94); l.rotation.x = 0; }
+    { const leg = mesh(B2, new THREE.CylinderGeometry(.01, .01, 1.05, 8), steelI, 5.65, .45, 1.92); leg.rotation.x = .55; const leg2 = mesh(B2, new THREE.CylinderGeometry(.01, .01, 1.05, 8), steelI, 5.65, .45, 1.92); leg2.rotation.x = -.55; }
+    RB(B2, std({ color: 0xf4f2ee, roughness: 1 }), .4, .08, .28, .03, 5.55, .95, 1.93);
+  }
+  tubeLight(B2, 5.4, 2.4, -1.2 + WT / 2, new THREE.Vector3(0, 0, 1), 1.0, 5);
   // window between the bed and the AC (head wall, facing -z)
   { const z = 5.4, alu = std({ color: 0xc4c6c8, metalness: .7, roughness: .35 }), steel = std({ color: 0xe2e2e0, metalness: .5, roughness: .4 });
     const out = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.3, 1.45) }));
