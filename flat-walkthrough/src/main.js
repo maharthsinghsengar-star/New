@@ -178,3 +178,33 @@ function renderFrame(f) {
 }
 window.flat = { scene, world, setupShot, renderFrame, shots: SHOTS.map(s => ({ name: s.name, dur: s.dur })), FPS };
 window.ready = true;
+
+// ---------- export to Blender: set geometry (glTF) + camera + lights as JSON
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+window.flat.exportShot = async (i, f) => {
+  setupShot(i); applyTime(f / FPS); camera.updateMatrixWorld(true);
+  scene.updateMatrixWorld(true);
+  const exp = new THREE.Scene();
+  const lights = [], m = new THREE.Matrix4();
+  for (const name of SHOTS[i].sets) {
+    const g = world.sets[name];
+    g.traverse(o => {
+      if (o.isRectAreaLight) lights.push({ type: 'area', m: o.matrixWorld.elements.slice(), w: o.width, h: o.height, color: o.color.toArray(), intensity: o.intensity });
+      else if (o.isPointLight && o.castShadow) lights.push({ type: 'point', m: o.matrixWorld.elements.slice(), color: o.color.toArray(), intensity: o.intensity });
+      if (o.isReflector) o.userData.mirror = true;
+    });
+    exp.add(g.clone());
+  }
+  // strip lights from the export (handled via JSON) and tag mirror
+  const kill = []; exp.traverse(o => { if (o.isLight) kill.push(o); });
+  kill.forEach(o => o.parent.remove(o));
+  // name materials so Blender can recognise them
+  const named = new Map(Object.entries(world.mats).filter(([, v]) => v && v.isMaterial).map(([k, v]) => [v, k]));
+  exp.traverse(o => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
+    ms.forEach(mt => { if (named.has(mt)) mt.name = named.get(mt);
+      else if (mt.isMeshBasicMaterial) { const c = mt.color; const mx = Math.max(c.r, c.g, c.b); if (!mt.name.startsWith('GLOW')) mt.name = mt.map ? 'UNLITTEX' : `GLOW_${mx.toFixed(3)}_${(c.r / mx).toFixed(3)}_${(c.g / mx).toFixed(3)}_${(c.b / mx).toFixed(3)}`; } }); });
+  exp.traverse(o => { if (o.isReflector) { o.name = 'MIRROR'; o.material = new THREE.MeshStandardMaterial({ name: 'MIRROR', color: 0xffffff, metalness: 1, roughness: 0 }); } });
+  const glb = await new GLTFExporter().parseAsync(exp, { binary: true, onlyVisible: true, maxTextureSize: 2048 });
+  const bytes = new Uint8Array(glb); let s = ''; for (let k = 0; k < bytes.length; k += 32768) s += String.fromCharCode.apply(null, bytes.subarray(k, k + 32768));
+  return { glb: btoa(s), lights, camera: { m: camera.matrixWorld.elements.slice(), fov: camera.fov, aspect: camera.aspect } };
+};

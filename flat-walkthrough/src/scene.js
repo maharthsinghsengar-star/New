@@ -640,7 +640,7 @@ export async function buildWorld(scene, renderer) {
   const B2 = mk('bed2', 40, 0);
   floorCeil(B2, mats, 0, 4.2, -2.4, 5.4);
   wallX(B2, mats.wall, 0, 0, 4.2, [{ a: 3.3, b: 4.05, y1: 2.15 }]);
-  wallZ(B2, mats.wall, 0, -2.4, 5.4, [{ a: .45, b: 1.3, y1: 2.15 }]); wallZ(B2, mats.wall, 4.2, -2.4, 5.4); wallX(B2, mats.wall, 5.4, 0, 4.2, [{ a: 1.4, b: 2.7, y0: .98, y1: 1.98 }]);
+  wallZ(B2, mats.wall, 0, -2.4, 5.4, [{ a: .45, b: 1.3, y1: 2.15 }]); wallZ(B2, mats.wall, 4.2, -2.4, 5.4, [{ a: 3.65, b: 4.55, y1: 2.15 }]); wallX(B2, mats.wall, 5.4, 0, 4.2, [{ a: 1.4, b: 2.7, y0: .98, y1: 1.98 }]);
   wallX(B2, mats.wall, -2.4, 2.6, 4.2); wallZ(B2, mats.wall, 2.6, -2.4, 0);
   trims(B2, mats, 0, 4.2, 0, 5.4, { cornice: false });
   B(B2, mats.wall, WT / 2, .4, 2.55, H, 0, 5.4); B(B2, mats.wall, 3.75, 4.2 - WT / 2, 2.55, H, 0, 5.4); // beams
@@ -663,6 +663,15 @@ export async function buildWorld(scene, renderer) {
   ceilingFan(B2, 2.1, 2.6); animated.fans.push(B2.children[B2.children.length - 1]);
   B(B2, std({ color: 0xc23a6a, roughness: 1 }), 3.5, 4.0, 0, .01, .5, .85);
   B(B2, std({ color: 0xeeeeee, roughness: .4 }), 4.2 - WT / 2 - .02, 4.2 - WT / 2, 1.1, 1.25, 1.6, 1.85);
+  // entrance: doorway in the right-hand side wall (x=4.2) from a short hallway
+  floorCeil(B2, mats, 4.2, 6.4, 3.0, 5.6);
+  wallX(B2, mats.wall, 3.0, 4.2, 6.4); wallX(B2, mats.wall, 5.6, 4.2, 6.4); wallZ(B2, mats.wall, 6.4, 3.0, 5.6);
+  trims(B2, mats, 4.2, 6.4, 3.0, 5.6, { cornice: false });
+  { const fr = std({ color: 0x2b150f, roughness: .4 });
+    B(B2, fr, 4.2 - WT / 2 - .01, 4.2 + WT / 2 + .01, 0, 2.2, 3.6, 3.65); B(B2, fr, 4.2 - WT / 2 - .01, 4.2 + WT / 2 + .01, 0, 2.2, 4.55, 4.6);
+    B(B2, fr, 4.2 - WT / 2 - .01, 4.2 + WT / 2 + .01, 2.15, 2.2, 3.6, 4.6);
+    const ed = door(B2, mats, .85, 2.12); ed.position.set(4.2 + WT / 2 + .03, 0, 4.53); ed.rotation.y = -1.45; }
+  tubeLight(B2, 5.3, 2.4, 3.0 + WT / 2, new THREE.Vector3(0, 0, 1), 1.0, 5);
   // window between the bed and the AC (head wall, facing -z)
   { const z = 5.4, alu = std({ color: 0xc4c6c8, metalness: .7, roughness: .35 }), steel = std({ color: 0xe2e2e0, metalness: .5, roughness: .4 });
     const out = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.3, 1.45) }));
