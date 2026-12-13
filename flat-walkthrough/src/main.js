@@ -134,6 +134,7 @@ function setupShot(i) {
   cur = SHOTS[i]; simT = 0;
   for (const [k, g] of Object.entries(world.sets)) g.visible = cur.sets.includes(k);
   scene.environmentIntensity = cur.env ?? .35;
+  world.mats.floor.envMapIntensity = cur.floorEnv ?? 1; world.mats.floor.clearcoat = cur.floorEnv != null ? .12 : .35;
   renderer.toneMappingExposure = cur.exposure ?? 1.0;
   bokeh.enabled = !!cur.dof;
   grade.uniforms.warmth.value = cur.warmth ?? 1;
@@ -175,5 +176,5 @@ function renderFrame(f) {
   drawOverlay(cur, t);
   return out.toDataURL('image/jpeg', .95);
 }
-window.flat = { setupShot, renderFrame, shots: SHOTS.map(s => ({ name: s.name, dur: s.dur })), FPS };
+window.flat = { scene, world, setupShot, renderFrame, shots: SHOTS.map(s => ({ name: s.name, dur: s.dur })), FPS };
 window.ready = true;

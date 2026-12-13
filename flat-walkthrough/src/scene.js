@@ -640,7 +640,7 @@ export async function buildWorld(scene, renderer) {
   const B2 = mk('bed2', 40, 0);
   floorCeil(B2, mats, 0, 4.2, -2.4, 5.4);
   wallX(B2, mats.wall, 0, 0, 4.2, [{ a: 3.3, b: 4.05, y1: 2.15 }]);
-  wallZ(B2, mats.wall, 0, -2.4, 5.4, [{ a: .45, b: 1.3, y1: 2.15 }]); wallZ(B2, mats.wall, 4.2, -2.4, 5.4); wallX(B2, mats.wall, 5.4, 0, 4.2);
+  wallZ(B2, mats.wall, 0, -2.4, 5.4, [{ a: .45, b: 1.3, y1: 2.15 }]); wallZ(B2, mats.wall, 4.2, -2.4, 5.4); wallX(B2, mats.wall, 5.4, 0, 4.2, [{ a: 1.4, b: 2.7, y0: .98, y1: 1.98 }]);
   wallX(B2, mats.wall, -2.4, 2.6, 4.2); wallZ(B2, mats.wall, 2.6, -2.4, 0);
   trims(B2, mats, 0, 4.2, 0, 5.4, { cornice: false });
   B(B2, mats.wall, WT / 2, .4, 2.55, H, 0, 5.4); B(B2, mats.wall, 3.75, 4.2 - WT / 2, 2.55, H, 0, 5.4); // beams
@@ -663,6 +663,76 @@ export async function buildWorld(scene, renderer) {
   ceilingFan(B2, 2.1, 2.6); animated.fans.push(B2.children[B2.children.length - 1]);
   B(B2, std({ color: 0xc23a6a, roughness: 1 }), 3.5, 4.0, 0, .01, .5, .85);
   B(B2, std({ color: 0xeeeeee, roughness: .4 }), 4.2 - WT / 2 - .02, 4.2 - WT / 2, 1.1, 1.25, 1.6, 1.85);
+  // window between the bed and the AC (head wall, facing -z)
+  { const z = 5.4, alu = std({ color: 0xc4c6c8, metalness: .7, roughness: .35 }), steel = std({ color: 0xe2e2e0, metalness: .5, roughness: .4 });
+    const out = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.3, 1.45) }));
+    out.position.set(2.05, 1.48, z + .3); out.rotation.y = Math.PI; B2.add(out);
+    // outer frame + sliding sashes
+    B(B2, alu, 1.4, 2.7, .98, 1.03, z - .05, z + .05); B(B2, alu, 1.4, 2.7, 1.93, 1.98, z - .05, z + .05);
+    B(B2, alu, 1.4, 1.45, .98, 1.98, z - .05, z + .05); B(B2, alu, 2.65, 2.7, .98, 1.98, z - .05, z + .05);
+    B(B2, alu, 2.02, 2.06, 1.03, 1.93, z - .03, z + .01); B(B2, alu, 2.06, 2.1, 1.03, 1.93, z + .01, z + .04);
+    const glass = new THREE.MeshPhysicalMaterial({ color: 0xdfe8ee, roughness: .05, metalness: 0, transparent: true, opacity: .22, clearcoat: 1 });
+    for (const [x0, x1, zz] of [[1.45, 2.06, z - .01], [2.06, 2.65, z + .025]]) { const g = mesh(B2, new THREE.PlaneGeometry(x1 - x0, .9), glass, (x0 + x1) / 2, 1.48, zz, false); g.rotation.y = Math.PI; }
+    // steel safety grill on the room side
+    for (let x = 1.45; x <= 2.66; x += .11) B(B2, steel, x - .006, x + .006, 1.03, 1.93, z - .075, z - .062);
+    for (let y = 1.03; y <= 1.94; y += .11) B(B2, steel, 1.45, 2.65, y - .006, y + .006, z - .075, z - .062);
+    // marble sill
+    B(B2, std({ color: 0xbdb8ac, roughness: .35 }), 1.35, 2.75, .95, .98, z - .12, z + .07);
+    const wl = new THREE.RectAreaLight(0xe6eeff, 3, 1.2, .9); wl.position.set(2.05, 1.48, z - .1); wl.lookAt(42.05, .9, 3); B2.add(wl);
+  }
+  // white wardrobe on the right-hand wall (x=0), in the corner by the head wall, doors facing +x
+  { const x0 = WT / 2, x1 = x0 + .58, z0 = 4.2, z1 = 5.4 - WT / 2 - .02;
+    const wht = new THREE.MeshPhysicalMaterial({ color: 0xf3f2ee, roughness: .3, clearcoat: .6, clearcoatRoughness: .15 });
+    B(B2, wht, x0, x1, .06, 2.15, z0, z1);
+    B(B2, std({ color: 0xd8d6d0, roughness: .5 }), x0, x1 - .03, 0, .06, z0 + .01, z1 - .01); // plinth
+    const seam = std({ color: 0xb8b6b0, roughness: .6 }), zc = (z0 + z1) / 2;
+    B(B2, seam, x1, x1 + .003, .08, 2.13, zc - .003, zc + .003);      // door split
+    B(B2, seam, x1, x1 + .003, 1.72, 1.726, z0 + .01, z1 - .01);      // loft line
+    B(B2, seam, x1, x1 + .003, 1.735, 2.13, zc - .003, zc + .003);
+    const steel = std({ color: 0xc8c8c8, metalness: 1, roughness: .22 });
+    for (const dz of [-.05, .05]) B(B2, steel, x1 + .005, x1 + .03, .85, 1.35, zc + dz - .008, zc + dz + .008);
+  }
+  // small wooden bedside cabinet, left of the bed, with lamp and charging point
+  { const z1 = 5.4 - WT / 2, z0 = z1 - .42, x0 = 3.0, x1 = 3.48, h = .58;
+    const wood = std({ map: repeatTex(mats.slat.map, 1, 1), color: 0xc9a07a, roughness: .45 });
+    const wd = std({ color: 0x6b4128, roughness: .45 });
+    B(B2, wd, x0, x1, .05, h, z0, z1); B(B2, wd, x0 - .01, x1 + .01, h, h + .03, z0 - .01, z1);
+    for (const [y0, y1] of [[.08, .3], [.33, .55]]) {
+      B(B2, std({ color: 0x7a4c2e, roughness: .4 }), x0 + .02, x1 - .02, y0, y1, z0 - .012, z0);
+      B(B2, std({ color: 0xb08d57, metalness: .9, roughness: .3 }), (x0 + x1) / 2 - .05, (x0 + x1) / 2 + .05, (y0 + y1) / 2 - .008, (y0 + y1) / 2 + .008, z0 - .03, z0 - .012);
+    }
+    for (const sx of [x0 + .03, x1 - .03]) for (const sz of [z0 + .03, z1 - .03]) mesh(B2, new THREE.CylinderGeometry(.015, .012, .05, 10), std({ color: 0x3a2416 }), sx, .025, sz);
+    // lamp
+    const lg = new THREE.Group(); lg.position.set(x1 - .14, h + .03, (z0 + z1) / 2 + .03); B2.add(lg);
+    const prof = [[0, 0], [.055, 0], [.06, .03], [.04, .09], [.06, .15], [.035, .2], [.012, .24], [.012, .28], [0, .28]].map(([a, b]) => new THREE.Vector2(a, b));
+    mesh(lg, new THREE.LatheGeometry(prof, 32), new THREE.MeshPhysicalMaterial({ color: 0xe9e2d4, roughness: .25, clearcoat: .8 }));
+    mesh(lg, new THREE.CylinderGeometry(.08, .13, .18, 40, 1, true), new THREE.MeshStandardMaterial({ color: 0xe8dcc4, emissive: 0xffa858, emissiveIntensity: .8, side: THREE.DoubleSide, roughness: .9 }), 0, .35, 0, false);
+    mesh(lg, new THREE.SphereGeometry(.025, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 2.8, 1.6) }), 0, .32, 0, false);
+    const bl = new THREE.PointLight(0xffaa66, 1.6, 0, 2); bl.position.set(0, .32, 0); bl.castShadow = true; bl.shadow.mapSize.set(512, 512); bl.shadow.bias = -.002; lg.add(bl);
+    // charging dock with a phone on the cabinet top
+    RB(B2, std({ color: 0x1c1c1f, roughness: .35 }), .1, .012, .1, .004, x0 + .12, h + .036, (z0 + z1) / 2 - .02);
+    RB(B2, new THREE.MeshPhysicalMaterial({ color: 0x0b0b0e, roughness: .1, clearcoat: 1 }), .075, .008, .155, .006, x0 + .12, h + .046, (z0 + z1) / 2 - .02);
+    mesh(B2, new THREE.SphereGeometry(.004, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(.3, 2, .6) }), x0 + .175, h + .045, (z0 + z1) / 2 + .03, false);
+    // wall charging point above the cabinet: 2 sockets + USB, with indicator
+    const plate = std({ color: 0xf6f6f4, roughness: .35 });
+    B(B2, plate, x0 + .04, x1 - .04, .74, .86, z1 - .012, z1);
+    const dark = std({ color: 0x2a2a2a, roughness: .5 });
+    for (const dx of [.1, .22]) for (const [ox, oy] of [[-.012, .012], [.012, .012], [0, -.012]]) mesh(B2, new THREE.CylinderGeometry(.0045, .0045, .004, 8), dark, x0 + dx + ox, .80 + oy, z1 - .013).rotation.x = Math.PI / 2;
+    for (const dy of [.012, -.012]) B(B2, dark, x0 + .33, x0 + .35, .80 + dy - .003, .80 + dy + .003, z1 - .015, z1 - .012);
+    mesh(B2, new THREE.PlaneGeometry(.008, .008), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.5, .3, .2) }), x0 + .4, .835, z1 - .0125, false).rotation.y = Math.PI;
+  }
+  // split AC above the bed (on the head wall z=5.4, facing -z)
+  { const ac = new THREE.Group(); ac.position.set(2.05, 2.28, 5.4 - WT / 2); ac.rotation.y = Math.PI; B2.add(ac);
+    const white = new THREE.MeshPhysicalMaterial({ color: 0xf4f4f2, roughness: .35, clearcoat: .5 });
+    RB(ac, white, .98, .3, .22, .04, 0, 0, .11);
+    RB(ac, std({ color: 0xfafaf8, roughness: .25 }), .94, .2, .02, .01, 0, .03, .222);
+    B(ac, std({ color: 0x2a2c30, roughness: .6 }), -.42, .42, -.135, -.1, .17, .222);
+    for (let i = 0; i < 9; i++) B(ac, std({ color: 0xd8d8d6, roughness: .5 }), -.41, .41, -.13 + i * .0035, -.128 + i * .0035, .19 + i * .003, .2 + i * .003);
+    mesh(ac, new THREE.PlaneGeometry(.04, .012), new THREE.MeshBasicMaterial({ color: new THREE.Color(.4, 1.6, 2.2) }), .36, -.04, .233, false);
+    mesh(ac, new THREE.PlaneGeometry(.12, .02), std({ color: 0xb0b2b6, metalness: .8, roughness: .3 }), 0, .09, .233, false);
+    const pipe = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(.45, -.08, .05), new THREE.Vector3(.55, -.1, .04), new THREE.Vector3(.6, .1, .03), new THREE.Vector3(.62, .45, .03)]), 20, .022, 8);
+    mesh(ac, pipe, std({ color: 0xeeeeea, roughness: .6 }));
+  }
   shadowSpot(B2, 2.1, 2.8, 2.4, 2.0, 0, 2.2, 4, 0xfff0e0);
   const b2fill = new THREE.PointLight(0xffe0c0, .6, 0, 2); b2fill.position.set(2.1, 1.8, 4.2); B2.add(b2fill);
 
