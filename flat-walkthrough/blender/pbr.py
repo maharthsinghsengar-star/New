@@ -53,7 +53,8 @@ RULES = [  # material-name prefix -> (set, size m, options)
     ('tweed', 'rough_linen', .27, dict(color=False, nstr=.6)),
     ('floral', 'rough_linen', .27, dict(color=False, nstr=.5)),
     ('fabric', 'rough_linen', .27, dict(color=False, nstr=.5)),
-    ('tuft', 'brown_leather', .4, dict(color=False, rough=False, nstr=.5)),
+    ('tuftLeather', 'brown_leather', .4, dict(color=False, rough=False, nstr=.35)),
+    ('tuftBase', 'brown_leather', .4, dict(color=False, rough=False, nstr=.5)),
 ]
 def materials():
     done = 0
@@ -67,7 +68,7 @@ def materials():
                 apply(mat, set_, size, **opt); done += 1; break
     print('pbr materials', done)
 
-PLANT_MODEL = {'banana': ('pachira_aquatica_01', 1.35), 'monstera': ('calathea_orbifolia_01', 1.0)}
+PLANT_MODEL = {'banana': ('potted_plant_02', .6), 'monstera': ('potted_plant_04', .7)}
 def plants():
     sc = bpy.context.scene
     for nm in [o.name for o in bpy.data.objects if o.name.startswith('PLANT_') and (o.parent is None or not o.parent.name.startswith('PLANT_'))]:
@@ -89,4 +90,7 @@ def plants():
         height = max(zs) - min(zs) if zs else 1
         s = (h + .35) * mul / height
         piv.matrix_world = Matrix.Translation(loc) @ Matrix.Rotation(sum(map(ord, nm)) % 6, 4, 'Z') @ Matrix.Scale(s, 4)
+        bpy.context.view_layer.update()
+        zmin = min((o.matrix_world @ Vector(c)).z for o in new if o.type == 'MESH' for c in o.bound_box)
+        piv.matrix_world = Matrix.Translation((0, 0, loc.z - zmin)) @ piv.matrix_world  # stand the pot on the floor
         print('plant', typ, '->', name, 'scale', round(s, 2))

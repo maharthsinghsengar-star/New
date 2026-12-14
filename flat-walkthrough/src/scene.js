@@ -234,20 +234,20 @@ function tuftedSofa(p, mats, len, x, z, rotY, { cushions = 3, backH = .6 } = {})
   // built along +x from 0..len, back against z=0, seat toward +z
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; p.add(g);
   const D = .8;
-  const leather = std({ map: repeatTex(mats.tuft.map, len / .5, backH / .5), bumpMap: repeatTex(mats.tuft.bump, len / .5, backH / .5), bumpScale: 4, color: 0xffffff, roughness: .42, metalness: 0 });
-  const baseLeather = std({ color: 0x4a2216, roughness: .5 });
+  const leather = std({ map: repeatTex(mats.tuft.map, len / .5, backH / .5), bumpMap: repeatTex(mats.tuft.bump, len / .5, backH / .5), bumpScale: 4, color: 0xffffff, roughness: .32, metalness: 0 }); leather.name = 'tuftLeather';
+  const baseLeather = std({ color: 0x3a1a10, roughness: .38 }); baseLeather.name = 'tuftBase';
   RB(g, baseLeather, len, .36, D - .02, .02, len / 2, .05 + .18, D / 2);
   B(g, std({ color: 0x150b07 }), .02, len - .02, 0, .05, .05, D - .05);
   RB(g, leather, len, backH, .2, .04, len / 2, .38 + backH / 2, .1);
-  const cover = std({ map: repeatTex(mats.rib.map, len / .6, 1.4), bumpMap: repeatTex(mats.rib.bump, len / .6, 1.4), bumpScale: 1.5, roughness: .95, color: 0xfffaf0 });
+  const cover = std({ map: repeatTex(mats.rib.map, len / .6, 1.4), bumpMap: repeatTex(mats.rib.bump, len / .6, 1.4), bumpScale: 1.5, roughness: .95, color: 0xeadfc8 });
   const seat = RB(g, cover, len - .02, .11, D - .2, .04, len / 2, .46, .2 + (D - .2) / 2);
   // front drape of the cover with lace edge
-  const drape = new THREE.Mesh(new THREE.PlaneGeometry(len - .02, .14), cover); drape.position.set(len / 2, .36, D + .004); g.add(drape);
-  const lace = new THREE.Mesh(new THREE.PlaneGeometry(len - .02, .03), std({ color: 0xf3eedd, roughness: 1 })); lace.position.set(len / 2, .28, D + .006); g.add(lace);
-  const pg = pillowGeo(.42, .42, .14);
+  const drape = new THREE.Mesh(new THREE.PlaneGeometry(len - .02, .32), cover); drape.position.set(len / 2, .29, D + .004); g.add(drape);
+  const lace = new THREE.Mesh(new THREE.PlaneGeometry(len - .02, .03), std({ color: 0xf3eedd, roughness: 1 })); lace.position.set(len / 2, .12, D + .006); g.add(lace);
+  const pg = pillowGeo(.46, .46, .15);
   for (let i = 0; i < cushions; i++) {
-    const c = mesh(g, pg, mats.tweed, (i + .5) * len / cushions, .73, .3);
-    c.rotation.set(-.28, rr(-.06, .06), rr(-.05, .05));
+    const c = mesh(g, pg, mats.tweed, (i + .5) * len / cushions, .76, .3);
+    c.rotation.set(-.16, rr(-.06, .06), rr(-.05, .05));
   }
   return g;
 }
@@ -413,8 +413,8 @@ export async function buildWorld(scene, renderer) {
     trim: std({ color: 0xf7f6f2, roughness: .8 }),
     skirt: std({ color: 0x8c8a84, roughness: .5 }),
     slat: std({ map: slat.map, bumpMap: slat.bump, bumpScale: 2, roughness: .55 }),
-    tuft: T.tuftTextures(), rib: T.ribTextures(),
-    tweed: std({ map: T.tweedTexture(), roughness: .95 }),
+    tuft: T.tuftTextures([72, 34, 22]), rib: T.ribTextures(),
+    tweed: std({ map: T.tweedTexture(), color: 0xb4b2a6, roughness: .5, metalness: .2 }),
     floral: std({ map: T.floralCloth(), roughness: .6 }),
     curtain: std({ map: T.curtainTexture(), roughness: .6, metalness: .05, side: THREE.DoubleSide }),
     satin: new THREE.MeshPhysicalMaterial({ map: T.satinTexture(), roughness: .35, sheen: 1, sheenColor: new THREE.Color(0xffffff), side: THREE.DoubleSide }),
