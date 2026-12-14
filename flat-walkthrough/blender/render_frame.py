@@ -1,0 +1,100 @@
+# Render one exported three.js frame with Cycles.
+# python render_frame.py <dir with scene.glb/scene.json> <out.png> [width height samples]
+import sys, json, math, time
+import bpy
+from mathutils import Matrix
+
+d, out = sys.argv[1], sys.argv[2]
+W = int(sys.argv[3]) if len(sys.argv) > 3 else 1920
+H = int(sys.argv[4]) if len(sys.argv) > 4 else 1080
+SAMPLES = int(sys.argv[5]) if len(sys.argv) > 5 else 128
+info = json.load(open(f'{d}/scene.json'))
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene
+t0 = time.time()
+bpy.ops.import_scene.gltf(filepath=f'{d}/scene.glb')
+print('import', round(time.time() - t0, 1), 's')
+
+C = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # three (y-up) -> blender (z-up)
+def m3(el):  # column-major 16 -> Matrix
+    return Matrix([[el[c * 4 + r] for c in range(4)] for r in range(4)])
+
+# camera
+cam_data = bpy.data.cameras.new('cam'); cam = bpy.data.objects.new('cam', cam_data); sc.collection.objects.link(cam)
+cam.matrix_world = C @ m3(info['camera']['m'])
+cam_data.sensor_fit = 'VERTICAL'; cam_data.angle_y = math.radians(info['camera']['fov'])
+cam_data.clip_start = 0.02; cam_data.clip_end = 200
+sc.camera = cam
+
+# lights (three units are arbitrary: scale to plausible watts)
+AREA_K, POINT_K = 0.8, 6.0
+for i, L in enumerate(info['lights']):
+    col = L['color']
+    if L['type'] == 'area':
+        ld = bpy.data.lights.new(f'area{i}', 'AREA'); ld.shape = 'RECTANGLE'
+        ld.size, ld.size_y = L['w'], L['h']
+        ld.energy = L['intensity'] * L['w'] * L['h'] * AREA_K * 100
+        ld.spread = math.radians(150)
+    else:
+        ld = bpy.data.lights.new(f'pt{i}', 'POINT'); ld.energy = L['intensity'] * POINT_K; ld.shadow_soft_size = 0.03
+    ld.color = col
+    ob = bpy.data.objects.new(ld.name, ld); sc.collection.objects.link(ob)
+    ob.matrix_world = C @ m3(L['m'])
+
+# materials
+def principled(mat):
+    return next((n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None) if mat.use_nodes else None
+for mat in bpy.data.materials:
+    if not mat.use_nodes: continue
+    nt = mat.node_tree; nodes, links = nt.nodes, nt.links
+    name = mat.name
+    if name.startswith('GLOW_'):
+        _, mx, r, g, b = name.split('_')[:5]
+        for n in list(nodes): nodes.remove(n)
+        o = nodes.new('ShaderNodeOutputMaterial'); e = nodes.new('ShaderNodeEmission')
+        e.inputs['Color'].default_value = (float(r), float(g), float(b), 1)
+        e.inputs['Strength'].default_value = float(mx) * 6.0
+        links.new(e.outputs[0], o.inputs[0]); continue
+    if name.startswith('MIRROR'):
+        p = principled(mat)
+        if p: p.inputs['Metallic'].default_value = 1; p.inputs['Roughness'].default_value = 0.0; p.inputs['Base Color'].default_value = (.92, .92, .92, 1)
+        continue
+    p = principled(mat)
+    if not p: continue
+    # bump from the colour texture for surfaces that had bump maps in three.js
+    img = None
+    if p.inputs['Base Color'].is_linked:
+        src = p.inputs['Base Color'].links[0].from_node
+        if src.type == 'TEX_IMAGE': img = src
+    strengths = {'floor': .12, 'slat': .25, 'brick': .3, 'tuft': .4, 'rib': .25, 'curtain': .15}
+    key = next((k for k in strengths if name.startswith(k)), None)
+    if img is not None and key:
+        bump = nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = strengths[key]; bump.inputs['Distance'].default_value = .004
+        links.new(img.outputs['Color'], bump.inputs['Height']); links.new(bump.outputs['Normal'], p.inputs['Normal'])
+    if name.startswith('wall') or name.startswith('ceiling'):  # plaster
+        tc = nodes.new('ShaderNodeTexCoord'); nz = nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 60; nz.inputs['Detail'].default_value = 8
+        bump = nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = .08; bump.inputs['Distance'].default_value = .002
+        links.new(tc.outputs['Object'], nz.inputs['Vector']); links.new(nz.outputs['Fac'], bump.inputs['Height']); links.new(bump.outputs['Normal'], p.inputs['Normal'])
+    if name.startswith('leaf'):
+        p.inputs['Subsurface Weight'].default_value = .15
+
+# world: faint warm fill (the flat is enclosed; most light comes from lamps/windows)
+wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True
+wd.node_tree.nodes['Background'].inputs['Color'].default_value = (.02, .02, .025, 1)
+
+# render settings
+sc.render.engine = 'CYCLES'
+cy = sc.cycles
+cy.device = 'CPU'; cy.samples = SAMPLES; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .02
+cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
+cy.max_bounces = 8; cy.diffuse_bounces = 4; cy.glossy_bounces = 4; cy.transmission_bounces = 8; cy.transparent_max_bounces = 16
+cy.sample_clamp_indirect = 8; cy.use_light_tree = True; cy.caustics_reflective = False; cy.caustics_refractive = False
+sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = W, H, 100
+sc.render.threads_mode = 'AUTO'
+sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
+sc.view_settings.exposure = float(info.get('exposure', 0.0))
+sc.render.filepath = out; sc.render.image_settings.file_format = 'PNG'
+t1 = time.time()
+bpy.ops.render.render(write_still=True)
+print('RENDER_SECONDS', round(time.time() - t1, 1))
