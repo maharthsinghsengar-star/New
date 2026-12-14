@@ -6,3 +6,5 @@ review/
 out/*.mp4
 *.mp4
 __pycache__/
+out/bframes/
+out/bt/
