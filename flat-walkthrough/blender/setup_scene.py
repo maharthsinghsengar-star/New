@@ -1,5 +1,5 @@
 # Shared Cycles scene setup for scenes exported from three.js
-import json, math, time
+import json, math, time, os
 import bpy
 from mathutils import Matrix
 
@@ -79,6 +79,8 @@ def setup(d, W, H, SAMPLES, exposure=-0.6):
         if name.startswith('leaf'):
             p.inputs['Subsurface Weight'].default_value = .15
 
+    if os.environ.get('PBR', '1') == '1':
+        import pbr; pbr.materials(); pbr.plants()
     # world: faint warm fill (the flat is enclosed; most light comes from lamps/windows)
     wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True
     wd.node_tree.nodes['Background'].inputs['Color'].default_value = (.02, .02, .025, 1)

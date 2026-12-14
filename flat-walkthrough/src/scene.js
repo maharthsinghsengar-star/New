@@ -175,7 +175,7 @@ function curtain(p, mats, x0, x1, y0, y1, z, dir = 1, { lace = false, axis = 'x'
 }
 
 function plant(p, mats, x, z, { h = 1.0, type = 'banana', pot = .17 } = {}) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); p.add(g);
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.name = `PLANT_${type}_${h}`; p.add(g);
   const prof = [[0, 0], [pot * .72, 0], [pot, pot * 2], [pot * 1.02, pot * 2.15], [pot * .93, pot * 2.15], [pot * .9, pot * 1.9], [0, pot * 1.9]].map(([a, b]) => new THREE.Vector2(a, b));
   mesh(g, new THREE.LatheGeometry(prof, 40), mats.pot);
   const soil = mesh(g, new THREE.CircleGeometry(pot * .9, 24), std({ color: 0x2a1d14, roughness: 1 }), 0, pot * 1.9, 0); soil.rotation.x = -Math.PI / 2;
@@ -383,6 +383,7 @@ function beadCurtain(p, mats, x0, x1, ytop, ybot, z) {
   B(p, mats.curtain, x0 - .05, x1 + .05, ytop - .02, ytop + .14, z - .03, z + .03);
   const world = new THREE.Vector3();
   return {
+    strands,
     update(cam, t, dt) {
       for (const s of strands) {
         s.m.getWorldPosition(world);
@@ -551,7 +552,7 @@ export async function buildWorld(scene, renderer) {
   // ---- kitchen
   const K = D; D.updateMatrixWorld(true);
   const cab = std({ color: 0x14161c, roughness: .35, metalness: .1 }), steel = std({ color: 0xc9cbcf, metalness: .9, roughness: .3 });
-  const granite = std({ map: T.graniteTexture(), roughness: .35 }), tile = std({ map: T.kitchenTile(), roughness: .2 });
+  const granite = std({ map: T.graniteTexture(), roughness: .35 }), tile = std({ map: T.kitchenTile(), roughness: .2 }); granite.name = 'granite'; tile.name = 'kitchenTile';
   tile.map.repeat.set(1 / .6, 1 / .6);
   // counters: east (x 5.35..6.0, z 4.6..7.2), south (x 3.9..6.0, z 6.6..7.2)
   B(K, cab, 5.37, 5.93, .08, .84, 4.6, 7.13); B(K, cab, 4.0, 5.93, .08, .84, 6.57, 7.13);

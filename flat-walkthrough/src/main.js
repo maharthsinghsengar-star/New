@@ -185,6 +185,7 @@ window.ready = true;
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 window.flat.exportShot = async (i, f) => {
   world.animated.fans.forEach((fa, k) => { fa.userData.rotor.name = `FANROTOR_${k}`; });
+  world.animated.beads.forEach((b, j) => b.strands.forEach((st, k) => { st.m.name = `BEAD_${j}_${k}`; }));
   setupShot(i); applyTime(f / FPS); camera.updateMatrixWorld(true);
   scene.updateMatrixWorld(true);
   const exp = new THREE.Scene();
@@ -216,6 +217,13 @@ window.flat.exportShot = async (i, f) => {
 window.flat.exportAnim = (i) => {
   const { frames } = setupShot(i); const cams = [];
   world.animated.fans.forEach((f, k) => { f.userData.rotor.name = `FANROTOR_${k}`; });
-  for (let f = 0; f < frames; f++) { applyTime(f / FPS); camera.updateMatrixWorld(true); cams.push({ m: camera.matrixWorld.elements.slice(), fov: camera.fov }); }
-  return { name: SHOTS[i].name, frames, fps: FPS, cams, fanSpeed: 2.4, label: SHOTS[i].label || null, kicker: SHOTS[i].kicker || null, dur: SHOTS[i].dur };
+  const beads = [];
+  for (const b of world.animated.beads) for (const st of b.strands) { st.ax = st.az = st.vx = st.vz = 0; st.m.rotation.set(0, 0, 0); }
+  simT = 0;
+  for (let f = 0; f < frames; f++) {
+    const t = f / FPS; applyTime(t); camera.updateMatrixWorld(true); cams.push({ m: camera.matrixWorld.elements.slice(), fov: camera.fov });
+    while (simT < t) { simT += 1 / 120; for (const b of world.animated.beads) b.update(camera, simT, 1 / 120); }
+    beads.push(world.animated.beads.map(b => b.strands.map(st => [+st.az.toFixed(4), +st.ax.toFixed(4)])));
+  }
+  return { name: SHOTS[i].name, frames, fps: FPS, cams, beads, fanSpeed: 2.4, label: SHOTS[i].label || null, kicker: SHOTS[i].kicker || null, dur: SHOTS[i].dur };
 };
