@@ -40,6 +40,7 @@ def apply(mat, set_, size, color=True, tint=None, rough=True, rough_range=None, 
     Lk.new(tex('nor').outputs['Color'], nm.inputs['Color']); Lk.new(nm.outputs['Normal'], p.inputs['Normal'])
 
 RULES = [  # material-name prefix -> (set, size m, options)
+    ('bathFloor', 'interior_tiles', 1.3, dict(tint=(.78, .6, .5), rough_range=(.3, .55))),
     ('floor', 'wood_floor', 1.7, dict(tint=(1.0, .58, .42), rough_range=(.25, .5))),
     ('wallWhite', 'plastered_wall_04', 3.2, dict(color=False, rough_range=(.75, .95), nstr=.35)),
     ('wall', 'plastered_wall_04', 3.2, dict(color=False, rough_range=(.75, .95), nstr=.35)),

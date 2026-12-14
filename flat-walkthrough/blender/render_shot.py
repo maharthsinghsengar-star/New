@@ -13,7 +13,7 @@ last = int(sys.argv[8]) if len(sys.argv) > 8 else anim['frames'] - 1
 step = int(sys.argv[9]) if len(sys.argv) > 9 else 1
 os.makedirs(out, exist_ok=True)
 
-sc, cam, cam_data = setup(d, W, H, S, float(os.environ.get('EXPOSURE', '-0.6')))
+sc, cam, cam_data = setup(d, W, H, S, float(os.environ.get('EXPOSURE', {'11_bathroom': '-1.3'}.get(name, '-0.6'))))
 fps = anim['fps']
 # fan rotors: three rotates about its local Y, which the glTF import maps to local Z
 rotors = []
@@ -40,6 +40,7 @@ for f in range(first, last + 1, step):
     if os.path.exists(path): continue
     c = anim['cams'][f]
     cam.matrix_world = C @ m3(c['m']); cam_data.angle_y = math.radians(c['fov'])
+    if 'focus' in c: cam_data.dof.use_dof = True; cam_data.dof.focus_distance = c['focus']; cam_data.dof.aperture_fstop = 2.0
     t = f / fps
     for ob, k, base in rotors:
         # rotation in three: -(t)*speed - k*1.3 ; base was exported at t=0 of the first exported shot

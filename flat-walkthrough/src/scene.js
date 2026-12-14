@@ -202,32 +202,65 @@ function plant(p, mats, x, z, { h = 1.0, type = 'banana', pot = .17 } = {}) {
 }
 
 function books(p, x, y, z0, z1) { // shelf along z on wall x (books face +x)
-  let z = z0; const cols = ['#c0322c', '#1e5aa8', '#e6b23a', '#2d7a3e', '#e7e2d6', '#222', '#7a2f8a', '#d9622b', '#1b8f9a', '#f0f0ea', '#8a1b1b', '#3c3c88'];
+  let z = z0; const cols = ['#3e0b0b', '#111b33', '#1a301a', '#121212', '#2e1c0e', '#4c1010', '#0c2626', '#6a5020', '#c8bca0', '#1a1a30', '#561f0a', '#2a0f1c'];
   const pages = std({ color: 0xefe7d6, roughness: .9 });
   while (z < z1) {
-    const t = rr(.018, .045), h = rr(.17, .26), d = rr(.12, .17), col = cols[Math.floor(rnd() * cols.length)];
-    const light = ['#222', '#1e5aa8', '#c0322c', '#7a2f8a', '#3c3c88', '#8a1b1b', '#2d7a3e'].includes(col);
-    const cover = std({ color: col, roughness: .55 });
-    const spine = std({ map: T.spineTexture(col, light), roughness: .5 });
+    const t = rr(.025, .05), h = rr(.21, .26), d = rr(.14, .17), col = cols[Math.floor(rnd() * cols.length)];
+    const light = col !== '#c8bca0' && col !== '#8a6a2a';
+    const cover = std({ color: col, roughness: .6 });
+    const spine = std({ map: T.spineTexture(col, light), roughness: .55 });
     const b = new THREE.Mesh(new THREE.BoxGeometry(d, h, t), [spine, cover, pages, pages, cover, cover]);
     b.position.set(x + d / 2, y + h / 2, z + t / 2); b.castShadow = b.receiveShadow = true; p.add(b);
     z += t + .001;
   }
 }
 
+function roseHead(mat, size) { // layered cupped petals around a bud, spiral (golden angle) order
+  const g = new THREE.Group(), n = 16;
+  for (let i = 0; i < n; i++) {
+    const k = i / (n - 1), R = size * (.38 + .62 * k), w = 1.25 + k * .9;
+    const geo = new THREE.SphereGeometry(R, 12, 10, -w / 2, w, .12 + k * .15, .95 + k * .75);
+    const pp = geo.attributes.position;
+    for (let j = 0; j < pp.count; j++) { // flare the rim outward on outer petals, curl the edge
+      const v = new THREE.Vector3().fromBufferAttribute(pp, j), th = Math.acos(THREE.MathUtils.clamp(v.y / R, -1, 1));
+      const fl = 1 + Math.max(0, th - .9) * k * .55, ph = Math.atan2(v.x, v.z);
+      v.x *= fl; v.z *= fl; v.y += Math.max(0, th - 1.1) * k * R * .5 - Math.abs(ph) * .08 * R;
+      pp.setXYZ(j, v.x, v.y, v.z);
+    }
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat); m.rotation.y = i * 2.39996; m.position.y = -k * size * .18; m.castShadow = true; g.add(m);
+  }
+  const sep = std({ color: 0x3c5a24, roughness: .7, side: THREE.DoubleSide });
+  for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(new THREE.ConeGeometry(.006, size * 1.1, 4), sep); s.position.set(Math.sin(i * 1.26) * size * .45, -size * .55, Math.cos(i * 1.26) * size * .45); s.rotation.set(Math.cos(i * 1.26) * 2.3, 0, -Math.sin(i * 1.26) * 2.3); g.add(s); }
+  return g;
+}
+
+function leafGeo(L, W) { // pointed oval leaf, slightly folded along the midrib and arched
+  const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(W, L * .35, 0, L); sh.quadraticCurveTo(-W, L * .35, 0, 0);
+  const geo = new THREE.ShapeGeometry(sh, 10), pp = geo.attributes.position;
+  for (let j = 0; j < pp.count; j++) { const x = pp.getX(j), y = pp.getY(j); pp.setZ(j, Math.abs(x) * .35 + (y / L) ** 2 * L * .25); }
+  geo.computeVertexNormals(); return geo;
+}
+
 function roses(p, x, y, z, mats) {
   const g = new THREE.Group(); g.position.set(x, y, z); p.add(g);
-  const prof = []; for (let i = 0; i <= 20; i++) { const t = i / 20; prof.push(new THREE.Vector2(.035 + Math.sin(t * Math.PI) * .045 - t * .01 + (t > .85 ? (t - .85) * .3 : 0), t * .32)); }
-  mesh(g, new THREE.LatheGeometry(prof, 32), std({ color: 0x1f7a3a, roughness: .25, metalness: .1 }));
-  mesh(g, new THREE.CylinderGeometry(.05, .055, .02, 24), std({ color: 0x111111, roughness: .4 }), 0, .01, 0);
-  const rose = std({ color: 0xf0b48c, roughness: .7 });
-  for (let i = 0; i < 6; i++) {
-    const a = i * 1.1, r = i ? .05 : 0, hy = .43 + rr(-.02, .04);
-    const fl = new THREE.Mesh(new THREE.IcosahedronGeometry(.032, 2), rose); fl.position.set(Math.cos(a) * r, hy, Math.sin(a) * r);
-    const pp = fl.geometry.attributes.position; for (let k = 0; k < pp.count; k++) { const v = new THREE.Vector3().fromBufferAttribute(pp, k); v.multiplyScalar(1 + Math.sin(v.x * 140) * Math.cos(v.z * 140) * .12); pp.setXYZ(k, v.x, v.y, v.z); }
-    fl.geometry.computeVertexNormals(); fl.castShadow = true; g.add(fl);
-    const lv = mesh(g, new THREE.SphereGeometry(.03, 8, 6), mats.leaf, Math.cos(a) * r * .8, hy - .06, Math.sin(a) * r * .8); lv.scale.set(1, .25, .5);
-  }
+  const prof = []; for (let i = 0; i <= 24; i++) { const t = i / 24; prof.push(new THREE.Vector2(.03 + Math.sin(t * Math.PI) * .04 - t * .008 + (t > .86 ? (t - .86) * .28 : 0), t * .3)); }
+  const glaze = new THREE.MeshPhysicalMaterial({ color: 0x0e5a2e, roughness: .18, clearcoat: 1, clearcoatRoughness: .05 });
+  mesh(g, new THREE.LatheGeometry(prof, 48), glaze);
+  mesh(g, new THREE.CylinderGeometry(.045, .05, .015, 32), std({ color: 0x15110c, roughness: .35 }), 0, .0075, 0);
+  const petal = std({ color: 0xf2b394, roughness: .55, side: THREE.DoubleSide });
+  const stemM = std({ color: 0x3f5f22, roughness: .6 }), leafM = std({ color: 0x2f5a1e, roughness: .5, side: THREE.DoubleSide });
+  const heads = [[0, .47, 0, .034], [.045, .43, .02, .03], [-.04, .44, .03, .031], [.02, .41, -.045, .028], [-.03, .4, -.035, .027], [.055, .39, -.02, .025]];
+  heads.forEach(([hx, hy, hz, sz], i) => {
+    const top = new THREE.Vector3(hx, hy, hz), base = new THREE.Vector3(hx * .15, .26, hz * .15);
+    const len = top.distanceTo(base), stem = new THREE.Mesh(new THREE.CylinderGeometry(.0025, .003, len, 6), stemM);
+    stem.position.copy(top).add(base).multiplyScalar(.5); stem.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(base).normalize()); g.add(stem);
+    const h = roseHead(petal, sz); h.position.copy(top); h.rotation.set(hz * 4, rr(0, 6), -hx * 4); g.add(h);
+    for (let k = 0; k < 2; k++) {
+      const lf = new THREE.Mesh(leafGeo(.05, .018), leafM), t = .35 + k * .3, a = i * 2.1 + k * 2.6;
+      lf.position.copy(base).lerp(top, t); lf.rotation.set(-1.0 + rr(-.2, .2), a, 0, 'YXZ'); lf.castShadow = true; g.add(lf);
+    }
+  });
 }
 
 function tuftedSofa(p, mats, len, x, z, rotY, { cushions = 3, backH = .6 } = {}) {
@@ -782,7 +815,8 @@ export async function buildWorld(scene, renderer) {
 
   // ================================ BATHROOM offset x=60
   const BA = mk('bath', 60, 0);
-  floorCeil(BA, mats, 0, 2.2, 0, 2.6, { floor: std({ color: 0x7a5c48, roughness: .3, metalness: 0 }) });
+  const bathFloor = std({ color: 0x7a5c48, roughness: .3, metalness: 0 }); bathFloor.name = 'bathFloor';
+  floorCeil(BA, mats, 0, 2.2, 0, 2.6, { floor: bathFloor });
   const marbleBand = (orient, c, a0, a1) => {
     if (orient === 'x') { B(BA, mats.marble, a0, a1, 0, 2.15, c - .02, c + .02, { uv: .5 }); B(BA, mats.wallWhite, a0, a1, 2.15, H, c - .02, c + .02); }
     else { B(BA, mats.marble, c - .02, c + .02, 0, 2.15, a0, a1, { uv: .5 }); B(BA, mats.wallWhite, c - .02, c + .02, 2.15, H, a0, a1); }
@@ -793,18 +827,32 @@ export async function buildWorld(scene, renderer) {
   B(BA, mats.wallWhite, .55, 1.65, 2.13, 2.15, -.1, .02);
   marbleBand('z', 0, 0, 2.6); marbleBand('z', 2.2, 0, 2.6); marbleBand('x', 2.6, 0, 2.2);
   // louvre window
-  const bwin2 = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .55), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 1.25, 1.35) })); bwin2.position.set(1.1, 1.875, -.12); BA.add(bwin2);
-  for (let y = 1.65; y < 2.12; y += .09) { const lv = B(BA, new THREE.MeshStandardMaterial({ color: 0x9aa4ae, roughness: .3, emissive: 0x6a7480, emissiveIntensity: .6 }), .57, 1.63, y, y + .07, -.08, -.06); lv.rotation.x = .3; }
-  const wg = std({ color: 0xdedede, metalness: .4, roughness: .4 });
+  const bwin2 = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .55), new THREE.MeshBasicMaterial({ color: new THREE.Color(.62, .7, .8) })); bwin2.position.set(1.1, 1.875, -.12); BA.add(bwin2);
+  for (let y = 1.65; y < 2.12; y += .09) { const lv = B(BA, new THREE.MeshPhysicalMaterial({ color: 0x5e6c78, roughness: .35, clearcoat: .5, transparent: true, opacity: .85 }), .57, 1.63, y, y + .07, -.08, -.06); lv.rotation.x = .3; }
+  const wg = std({ color: 0xc8c8c4, metalness: .3, roughness: .45 });
   for (let x = .55; x <= 1.66; x += .123) B(BA, wg, x - .007, x + .007, 1.6, 2.15, .02, .04);
   for (let y = 1.6; y <= 2.16; y += .11) B(BA, wg, .55, 1.65, y - .007, y + .007, .02, .04);
   const bwl2 = new THREE.RectAreaLight(0xeef2ff, 3, 1.1, .55); bwl2.position.set(1.1, 1.875, .05); bwl2.lookAt(61.1, 1.0, 2); BA.add(bwl2);
-  // toilet
-  const cer = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .08, clearcoat: 1 });
-  RB(BA, cer, .38, .36, .2, .04, .78, .58, .14); RB(BA, cer, .36, .4, .52, .08, .78, .2, .32);
-  RB(BA, cer, .38, .04, .5, .02, .78, .42, .34);
-  const lid = RB(BA, cer, .36, .025, .44, .02, .78, .64, .27); lid.rotation.x = -1.35; lid.position.set(.78, .64, .25);
-  mesh(BA, new THREE.CylinderGeometry(.025, .025, .01, 16), std({ color: 0xbbbbbb, metalness: 1, roughness: .2 }), .78, .765, .14);
+  // toilet: lofted one-piece ceramic bowl with a real opening, seat ring, raised lid, low tank
+  const cer = new THREE.MeshPhysicalMaterial({ color: 0xf6f6f3, roughness: .06, clearcoat: 1, clearcoatRoughness: .03, side: THREE.DoubleSide });
+  const ringPts = (w, d, y, N = 64) => { const pts = []; for (let i = 0; i < N; i++) { const t = i / N * Math.PI * 2, c = Math.cos(t), sn = Math.sin(t); const z = d / 2 * Math.sign(sn) * Math.abs(sn) ** (2 / 3.2); let x = w / 2 * Math.sign(c) * Math.abs(c) ** (2 / 3.2); x *= 1 - .12 * Math.max(0, z / (d / 2)); pts.push(new THREE.Vector3(x, y, z)); } return pts; };
+  const loft = (levels, N = 64) => {
+    const pos = [], idx = [];
+    levels.forEach(([w, d, y]) => ringPts(w, d, y, N).forEach(v => pos.push(v.x, v.y, v.z)));
+    for (let l = 0; l < levels.length - 1; l++) for (let i = 0; i < N; i++) { const a = l * N + i, b = l * N + (i + 1) % N, c = a + N, d = b + N; idx.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  };
+  const TL = new THREE.Group(); TL.position.set(.78, 0, .4); BA.add(TL);
+  mesh(TL, loft([[.25, .4, 0], [.26, .42, .12], [.29, .47, .24], [.35, .55, .33], [.37, .58, .385], [.37, .58, .4], [.35, .55, .408], [.32, .49, .41], [.3, .45, .39], [.25, .36, .32], [.17, .24, .25], [.08, .1, .2]]), cer);
+  const water = mesh(TL, new THREE.CircleGeometry(1, 40), new THREE.MeshPhysicalMaterial({ color: 0xc4d2d6, roughness: .02, transmission: .6 }), 0, .262, .01); water.rotation.x = -Math.PI / 2; water.scale.set(.095, .135, 1);
+  const flat = (pts) => { const sh = new THREE.Shape(); pts.forEach((v, i) => i ? sh.lineTo(v.x, -v.z) : sh.moveTo(v.x, -v.z)); return sh; };
+  const seatSh = flat(ringPts(.36, .46, 0)); seatSh.holes.push(new THREE.Path(ringPts(.25, .33, 0).map(v => new THREE.Vector2(v.x, -v.z))));
+  const seatM = new THREE.MeshPhysicalMaterial({ color: 0xf4f4f1, roughness: .15, clearcoat: .8 });
+  const seat = mesh(TL, new THREE.ExtrudeGeometry(seatSh, { depth: .012, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelSegments: 3, curveSegments: 12 }), seatM, 0, .418, .04); seat.rotation.x = -Math.PI / 2;
+  const lidG = new THREE.Group(); lidG.position.set(0, .43, -.19); TL.add(lidG); lidG.rotation.x = -1.42;
+  const lid = mesh(lidG, new THREE.ExtrudeGeometry(flat(ringPts(.36, .46, 0)), { depth: .012, bevelEnabled: true, bevelThickness: .007, bevelSize: .007, bevelSegments: 3, curveSegments: 12 }), seatM, 0, 0, .23); lid.rotation.x = -Math.PI / 2;
+  RB(BA, cer, .38, .32, .15, .045, .78, .56, .105, 5);
+  mesh(BA, new THREE.CylinderGeometry(.022, .022, .008, 24), std({ color: 0xcccccc, metalness: 1, roughness: .15 }), .78, .724, .105);
   // health faucet + shower + shelf
   const chrome = std({ color: 0xdddddd, metalness: 1, roughness: .12 });
   B(BA, chrome, 1.3, 1.36, .78, .84, .02, .07); B(BA, chrome, 1.3, 1.34, 1.15, 1.25, .02, .06);

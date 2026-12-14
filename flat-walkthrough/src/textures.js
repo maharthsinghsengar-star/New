@@ -313,16 +313,25 @@ export function quiltTexture(base = [24, 58, 108]) {
 
 // ---------- book spines
 export function spineTexture(col, light) {
-  const [c, g] = canvas(64, 256);
-  g.fillStyle = col; g.fillRect(0, 0, 64, 256);
-  const grd = g.createLinearGradient(0, 0, 64, 0); grd.addColorStop(0, 'rgba(0,0,0,.25)'); grd.addColorStop(.3, 'rgba(255,255,255,.08)'); grd.addColorStop(1, 'rgba(0,0,0,.3)');
-  g.fillStyle = grd; g.fillRect(0, 0, 64, 256);
-  g.fillStyle = light ? 'rgba(250,245,230,.85)' : 'rgba(25,20,20,.8)';
-  // title as thin vertical text-like strokes
-  const n = 6 + Math.floor(rnd() * 10), y0 = 50 + rnd() * 30;
-  for (let i = 0; i < n; i++) g.fillRect(28, y0 + i * 9, 8, 6 + rnd() * 2);
-  for (let i = 0; i < 4; i++) g.fillRect(30, 200 - i * 7, 4, 4);
-  g.fillStyle = 'rgba(220,185,110,.7)'; g.fillRect(6, 232, 52, 2); g.fillRect(6, 22, 52, 2);
+  const W = 128, Hh = 512, [c, g] = canvas(W, Hh);
+  g.fillStyle = col; g.fillRect(0, 0, W, Hh);
+  // cloth / leather grain
+  const id = g.getImageData(0, 0, W, Hh), d = id.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (rnd() - .5) * 18 + (fbm((i / 4 % W) * .15, Math.floor(i / 4 / W) * .04, 2) - .5) * 26; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  g.putImageData(id, 0, 0);
+  const grd = g.createLinearGradient(0, 0, W, 0); grd.addColorStop(0, 'rgba(0,0,0,.35)'); grd.addColorStop(.35, 'rgba(255,255,255,.07)'); grd.addColorStop(.6, 'rgba(255,255,255,.02)'); grd.addColorStop(1, 'rgba(0,0,0,.4)');
+  g.fillStyle = grd; g.fillRect(0, 0, W, Hh);
+  const gold = light ? 'rgba(214,178,104,.95)' : 'rgba(40,30,22,.85)';
+  g.fillStyle = gold;
+  const bands = rnd() < .6;
+  if (bands) for (const y of [40, 52, 452, 464]) g.fillRect(10, y, W - 20, 3);
+  // title, set vertically
+  const words = ['GITANJALI', 'HISTORY OF INDIA', 'COLLECTED POEMS', 'THE GUIDE', 'MALGUDI DAYS', 'RAMAYANA', 'ATLAS', 'GODAN', 'WINGS OF FIRE', 'DISCOVERY OF INDIA', 'SHORT STORIES', 'ESSAYS', 'MAHABHARATA', 'NIRMALA'];
+  const title = words[Math.floor(rnd() * words.length)];
+  g.save(); g.translate(W / 2 + 6, Hh / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `${rnd() < .5 ? 'bold ' : ''}${28 + Math.floor(rnd() * 8)}px Caladea, serif`; g.fillText(title, 0, 0, Hh - 140);
+  g.restore();
+  g.font = '18px Caladea, serif'; g.textAlign = 'center'; g.fillText(['RUPA', 'PENGUIN', 'OXFORD', 'HARPER'][Math.floor(rnd() * 4)].slice(0, 6), W / 2, Hh - 22);
   return tex(c);
 }
 // ---------- clock face

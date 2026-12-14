@@ -225,7 +225,7 @@ window.flat.exportAnim = (i) => {
   for (const b of world.animated.beads) for (const st of b.strands) { st.ax = st.az = st.vx = st.vz = 0; st.m.rotation.set(0, 0, 0); }
   simT = 0;
   for (let f = 0; f < frames; f++) {
-    const t = f / FPS; applyTime(t); camera.updateMatrixWorld(true); cams.push({ m: camera.matrixWorld.elements.slice(), fov: camera.fov });
+    const t = f / FPS; applyTime(t); camera.updateMatrixWorld(true); cams.push(Object.assign({ m: camera.matrixWorld.elements.slice(), fov: camera.fov }, cur.dof ? { focus: camera.position.distanceTo(tmpT) } : {}));
     while (simT < t) { simT += 1 / 120; for (const b of world.animated.beads) b.update(camera, simT, 1 / 120); }
     beads.push(world.animated.beads.map(b => b.strands.map(st => [+st.az.toFixed(4), +st.ax.toFixed(4)])));
     if (SHOTS[i].sets.some(n => n === 'balcony' || n === 'lobby')) objs.push(trackedList().map(o => { o.updateMatrix(); return o.matrix.elements.map(v => +v.toFixed(4)); }));
