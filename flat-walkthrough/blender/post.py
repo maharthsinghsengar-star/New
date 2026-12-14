@@ -40,5 +40,24 @@ for path in frames:
                 d_.text((x, y - 48), anim['label'], font=serif, fill=col)
             sh = sh.filter(ImageFilter.GaussianBlur(9))
             im = Image.alpha_composite(Image.alpha_composite(im.convert('RGBA'), sh), ov).convert('RGB')
+    if anim.get('title'):
+        al = clamp((t - .8) / 1.2) * (1 - clamp((t - 5.2) / 1.2))
+        if al > 0:
+            big = ImageFont.truetype(os.popen("fc-match -f '%{file}' Caladea").read(), 86)
+            mid = ImageFont.truetype(os.popen("fc-match -f '%{file}' 'Inter:light'").read(), 30)
+            small = ImageFont.truetype(os.popen("fc-match -f '%{file}' 'Inter:light'").read(), 22)
+            ov = Image.new('RGBA', (W, H), (0, 0, 0, 0)); dr = ImageDraw.Draw(ov)
+            sh = Image.new('RGBA', (W, H), (0, 0, 0, 0)); ds = ImageDraw.Draw(sh)
+            cy = H * .44
+            for d_, col in ((ds, (0, 0, 0, int(140 * al))), (dr, (251, 246, 234, int(250 * al)))):
+                d_.text((W / 2, cy), ' '.join('SUKOON') + '   ' + ' '.join('STAY'), font=big, fill=col, anchor='ms')
+                d_.text((W / 2, cy + 62), '  '.join('FEEL AT HOME'.split(' ')).replace('', ' ').strip(), font=mid, fill=col, anchor='ms')
+                d_.rectangle((W / 2 - 60, cy + 92, W / 2 + 60, cy + 93.5), fill=col)
+                d_.text((W / 2, cy + 136), 'Flat 303 \u00b7 Regency Palace \u00b7 Vijay Nagar, Indore', font=small, fill=col, anchor='ms')
+            sh = sh.filter(ImageFilter.GaussianBlur(14))
+            im = Image.alpha_composite(Image.alpha_composite(im.convert('RGBA'), sh), ov).convert('RGB')
+    fi = ease(t / anim['fadeIn']) if anim.get('fadeIn') else 1.0
+    fo = ease((anim['dur'] - t) / anim['fadeOut']) if anim.get('fadeOut') else 1.0
+    if fi * fo < 1: im = Image.fromarray((np.asarray(im).astype(np.float32) * fi * fo).astype(np.uint8))
     buf = __import__('io').BytesIO(); im.save(buf, 'PNG', compress_level=1); ff.stdin.write(buf.getvalue())
 ff.stdin.close(); ff.wait(); print('wrote', out, len(frames), 'frames')

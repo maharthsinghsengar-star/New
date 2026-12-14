@@ -434,7 +434,7 @@ export async function buildWorld(scene, renderer) {
   for (const k of ['brick']) { mats[k].map.repeat.set(.5, .5); mats[k].bumpMap.repeat.set(.5, .5); }
   mats.slat.map.repeat.set(1 / slat.unit, 1 / 2.4); mats.slat.bumpMap.repeat.set(1 / slat.unit, 1 / 2.4);
 
-  const sets = {}; const animated = { fans: [], beads: [], doors: {}, updaters: [] };
+  const sets = {}; const animated = { fans: [], beads: [], doors: {}, updaters: [], tracked: [] };
   const mk = (name, ox = 0, oz = 0) => { const g = new THREE.Group(); g.name = name; g.position.set(ox, 0, oz); scene.add(g); sets[name] = g; return g; };
 
   // =============================== LIVING + DINING + KITCHEN (origin)
@@ -847,7 +847,7 @@ export async function buildWorld(scene, renderer) {
     const G0 = -10, upd = animated.updaters;
     const sk = new THREE.Mesh(new THREE.SphereGeometry(420, 48, 24), new THREE.MeshBasicMaterial({ map: T.duskSky(), side: THREE.BackSide, color: new THREE.Color(1.25, 1.2, 1.15) }));
     BC.add(sk);
-    const sun = mesh(BC, new THREE.SphereGeometry(9, 24, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 6, 3) }), 300, 22, 270, false);
+    const sun = mesh(BC, new THREE.SphereGeometry(9, 24, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 6, 3) }), -182, 137, 304, false);
     const skl = new THREE.Mesh(new THREE.CylinderGeometry(260, 260, 40, 96, 1, true), new THREE.MeshBasicMaterial({ map: T.duskSkyline(), side: THREE.BackSide, transparent: true, alphaTest: .4, color: new THREE.Color(1.1, 1.05, 1.1) }));
     skl.position.set(0, G0 + 20, 0); skl.material.map.repeat.set(3, 1); BC.add(skl);
     const ground = mesh(BC, new THREE.PlaneGeometry(600, 600), std({ color: 0x7a7060, roughness: 1 }), 100, G0 - .02, 0, false); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = false;
@@ -866,8 +866,9 @@ export async function buildWorld(scene, renderer) {
     const leafG = std({ color: 0x3f6e2a, roughness: .8 }), leafG2 = std({ color: 0x5a8a30, roughness: .8 }), flower = std({ color: 0xff5a1e, roughness: .7, emissive: 0x401000 }), bark = std({ color: 0x4a3a2c, roughness: 1 });
     const blob = (r) => { const g = new THREE.IcosahedronGeometry(r, 4); const pp = g.attributes.position; for (let i = 0; i < pp.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(pp, i); v.multiplyScalar(1 + (T.fbm(v.x * .9 + 3, v.y * .9 + v.z * .7) - .5) * .5); pp.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); return g; };
     const tree = (x, z, h, gul) => {
-      const t = mesh(BC, new THREE.CylinderGeometry(.18, .28, h * .55, 8), bark, x, G0 + h * .27, z, false);
-      for (let k = 0; k < 8; k++) mesh(BC, blob(rr(1.0, 1.8)), (gul && k % 3 === 1) ? flower : (k % 2 ? leafG : leafG2), x + rr(-1.4, 1.4), G0 + h * rr(.62, .85), z + rr(-1.4, 1.4), false);
+      const tg = new THREE.Group(); tg.name = `TREE_${gul ? 1 : 0}_${h.toFixed(2)}`; tg.position.set(x, G0, z); BC.add(tg);
+      const t = mesh(tg, new THREE.CylinderGeometry(.18, .28, h * .55, 8), bark, 0, h * .27, 0, false);
+      for (let k = 0; k < 8; k++) mesh(tg, blob(rr(1.0, 1.8)), (gul && k % 3 === 1) ? flower : (k % 2 ? leafG : leafG2), rr(-1.4, 1.4), h * rr(.62, .85), rr(-1.4, 1.4), false);
     };
     for (let z = -60; z < 140; z += rr(14, 22)) tree(7.8, z, rr(6.5, 8.5), rnd() < .45);
     for (let z = -50; z < 140; z += rr(16, 26)) tree(22.4, z, rr(6, 8), rnd() < .4);
@@ -925,7 +926,7 @@ export async function buildWorld(scene, renderer) {
       B(cg, std({ color: 0x2a2a2a }), -9, 9, VY + 1.6, VY + 2.2, VZ - 2.8, VZ - .4, { cast: false });
       if (c === 0) { B(cg, glassM, 10.3, 10.52, VY + 3.0, VY + 4.5, VZ - 2.8, VZ - .4, { cast: false }); B(cg, new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5, 4.5) }), 10.4, 10.53, VY + 2.5, VY + 2.65, VZ - 2.7, VZ - 2.4, { cast: false }); }
     }
-    upd.push(t => { train.position.x = -62 + 10.5 * t; });
+    upd.push(t => { train.position.x = -62 + 10.5 * t; }); animated.tracked.push(train);
     // vehicles
     const vehicles = [];
     const tailM = new THREE.MeshBasicMaterial({ color: new THREE.Color(4, .3, .2) }), headM = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5, 4.4) });
@@ -948,7 +949,7 @@ export async function buildWorld(scene, renderer) {
       B(g, headM, -.08, .08, .85, .95, .82, .86, { cast: false }); return g; };
     const cols = [0xf2f2f2, 0xb02020, 0x9aa0a8, 0x1a3a7a, 0x111111, 0xe8e8e8, 0x8a0f1a, 0xd8d0c0, 0x2a6a8a, 0xf2f2f2];
     const lanes = [[10.4, -1], [13.0, -1], [17.0, 1], [19.6, 1]];
-    const spawn = (g, lane, z0, v) => { BC.add(g); const [x, dir] = lanes[lane]; g.position.x = x + rr(-.25, .25); if (dir < 0) g.rotation.y = Math.PI; vehicles.push({ g, z0, v: v * dir }); };
+    const spawn = (g, lane, z0, v) => { BC.add(g); const [x, dir] = lanes[lane]; g.position.x = x + rr(-.25, .25); if (dir < 0) g.rotation.y = Math.PI; vehicles.push({ g, z0, v: v * dir }); animated.tracked.push(g); };
     for (let i = 0; i < 10; i++) spawn(car(cols[i]), i % 4, rr(-120, 140), rr(9, 13));
     for (let i = 0; i < 4; i++) spawn(auto(), (i + 1) % 4, rr(-120, 140), rr(7, 9));
     spawn(bus(), 1, 30, 8); spawn(bus(), 2, -60, 8.5);
@@ -966,7 +967,7 @@ export async function buildWorld(scene, renderer) {
       mesh(g, new THREE.SphereGeometry(.11, 12, 10), std({ color: skin[i % 4], roughness: .7 }), 0, 1.66, 0, false);
       mesh(g, new THREE.SphereGeometry(.115, 12, 10, 0, Math.PI * 2, 0, Math.PI / 2), std({ color: 0x0c0a08, roughness: .6 }), 0, 1.68, -.01, false);
       g.position.set(side ? rr(21.6, 23) : rr(7.0, 8.4), G0 + .15, 0); if (dir < 0) g.rotation.y = Math.PI;
-      BC.add(g); people.push({ g, legs, z0: rr(-30, 50), v: rr(1.0, 1.5) * dir, ph: rnd() * 6 });
+      BC.add(g); people.push({ g, legs, z0: rr(-30, 50), v: rr(1.0, 1.5) * dir, ph: rnd() * 6 }); animated.tracked.push(g, ...legs);
     }
     upd.push(t => {
       for (const o of vehicles) { const L = 300; let zz = ((o.z0 + o.v * t + 150) % L + L) % L - 150; o.g.position.z = zz; o.g.position.y = G0; }
@@ -974,9 +975,9 @@ export async function buildWorld(scene, renderer) {
     });
     // golden-hour light
     const hemiS = new THREE.HemisphereLight(0xa8bce8, 0x8a6a50, 2.0); BC.add(hemiS);
-    const sunL = new THREE.DirectionalLight(0xffb27a, 4.5); sunL.position.set(60, 7, 52); sunL.target.position.set(.7, 0, 2.5); BC.add(sunL, sunL.target);
+    const sunL = new THREE.DirectionalLight(0xffb27a, 4.5); sunL.position.set(-40, 30, 60); sunL.target.position.set(.7, 0, 2.5); BC.add(sunL, sunL.target);
     sunL.castShadow = true; sunL.shadow.mapSize.set(2048, 2048); sunL.shadow.bias = -.0005; sunL.shadow.normalBias = .02;
-    Object.assign(sunL.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 50, far: 100 });
+    Object.assign(sunL.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 20, far: 160 });
   }
   // sliding window
   B(BC, std({ color: 0xbdbdbd, metalness: .6, roughness: .4 }), WT / 2, WT / 2 + .05, .7, 2.2, 1.8, 3.8);

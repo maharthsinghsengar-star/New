@@ -28,6 +28,12 @@ for ob in bpy.data.objects:
         j, k = map(int, ob.name.split('.')[0].split('_')[1:3])
         beads.append((ob, j, k, ob.matrix_basis.copy()))
 print('bead strands', len(beads))
+tracked = {}
+for ob in bpy.data.objects:
+    if ob.name.startswith('ANIM_'):
+        tracked[int(ob.name.split('.')[0].split('_')[1])] = ob
+Ci = C.inverted()
+print('tracked objects', len(tracked))
 
 for f in range(first, last + 1, step):
     path = f'{out}/f{f:04d}.png'
@@ -39,6 +45,10 @@ for f in range(first, last + 1, step):
         # rotation in three: -(t)*speed - k*1.3 ; base was exported at t=0 of the first exported shot
         delta = -t * anim['fanSpeed']
         ob.matrix_basis = base @ Matrix.Rotation(delta, 4, 'Z')
+    if tracked and anim.get('objs'):
+        for k, el in enumerate(anim['objs'][f]):
+            ob = tracked.get(k)
+            if ob is not None: ob.matrix_basis = C @ m3(el) @ Ci
     if beads and anim.get('beads'):
         bf = anim['beads'][f]
         for ob, j, k, base in beads:

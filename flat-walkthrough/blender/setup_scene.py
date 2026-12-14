@@ -24,13 +24,21 @@ def setup(d, W, H, SAMPLES, exposure=-0.6):
     cam_data = bpy.data.cameras.new('cam'); cam = bpy.data.objects.new('cam', cam_data); sc.collection.objects.link(cam)
     cam.matrix_world = C @ m3(info['camera']['m'])
     cam_data.sensor_fit = 'VERTICAL'; cam_data.angle_y = math.radians(info['camera']['fov'])
-    cam_data.clip_start = 0.02; cam_data.clip_end = 200
+    cam_data.clip_start = 0.02; cam_data.clip_end = 2000
     sc.camera = cam
 
     # lights (three units are arbitrary: scale to plausible watts)
     AREA_K, POINT_K = 0.8, 22.0
     for i, L in enumerate(info['lights']):
         col = L['color']
+        if L['type'] == 'hemi':
+            continue  # sky light comes from the emissive sky dome
+        if L['type'] == 'sun':
+            from mathutils import Vector
+            ld = bpy.data.lights.new(f'sun{i}', 'SUN'); ld.energy = L['intensity'] * 0.9; ld.angle = math.radians(1.2); ld.color = col
+            ob = bpy.data.objects.new(ld.name, ld); sc.collection.objects.link(ob)
+            d = (C.to_3x3() @ Vector(L['dir'])).normalized()
+            ob.rotation_euler = (-d).to_track_quat('Z', 'Y').to_euler(); continue
         if L['type'] == 'area':
             ld = bpy.data.lights.new(f'area{i}', 'AREA'); ld.shape = 'RECTANGLE'
             ld.size, ld.size_y = L['w'], L['h']
@@ -56,6 +64,19 @@ def setup(d, W, H, SAMPLES, exposure=-0.6):
             e.inputs['Color'].default_value = (float(r), float(g), float(b), 1)
             e.inputs['Strength'].default_value = float(mx) * 6.0
             links.new(e.outputs[0], o.inputs[0]); continue
+        if name.startswith('UNLITTEX'):  # unlit textured surfaces (sky dome, skyline, signs): emissive
+            p = principled(mat)
+            if p and p.inputs['Base Color'].is_linked:
+                src = p.inputs['Base Color'].links[0].from_socket
+                alpha = p.inputs['Alpha'].links[0].from_socket if p.inputs['Alpha'].is_linked else None
+                out = next(n for n in nodes if n.type == 'OUTPUT_MATERIAL')
+                e = nodes.new('ShaderNodeEmission'); links.new(src, e.inputs['Color']); e.inputs['Strength'].default_value = 1.0
+                if alpha is not None:
+                    tr = nodes.new('ShaderNodeBsdfTransparent'); mx = nodes.new('ShaderNodeMixShader')
+                    links.new(alpha, mx.inputs[0]); links.new(tr.outputs[0], mx.inputs[1]); links.new(e.outputs[0], mx.inputs[2]); links.new(mx.outputs[0], out.inputs['Surface'])
+                else:
+                    links.new(e.outputs[0], out.inputs['Surface'])
+            continue
         if name.startswith('MIRROR'):
             p = principled(mat)
             if p: p.inputs['Metallic'].default_value = 1; p.inputs['Roughness'].default_value = 0.0; p.inputs['Base Color'].default_value = (.92, .92, .92, 1)
@@ -80,7 +101,7 @@ def setup(d, W, H, SAMPLES, exposure=-0.6):
             p.inputs['Subsurface Weight'].default_value = .15
 
     if os.environ.get('PBR', '1') == '1':
-        import pbr; pbr.materials(); pbr.plants()
+        import pbr; pbr.materials(); pbr.plants(); pbr.trees()
     # world: faint warm fill (the flat is enclosed; most light comes from lamps/windows)
     wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True
     wd.node_tree.nodes['Background'].inputs['Color'].default_value = (.02, .02, .025, 1)

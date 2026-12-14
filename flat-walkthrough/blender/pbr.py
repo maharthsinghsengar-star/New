@@ -68,7 +68,8 @@ def materials():
                 apply(mat, set_, size, **opt); done += 1; break
     print('pbr materials', done)
 
-PLANT_MODEL = {'banana': ('potted_plant_02', .6), 'monstera': ('potted_plant_04', .7)}
+PLANT_MODEL = {'banana': ('potted_plant_02', .95), 'monstera': ('potted_plant_04', .78)}  # model, target height (m)
+MODEL_H = {'potted_plant_02': .84, 'potted_plant_04': .27, 'potted_plant_01': 1.35}
 def plants():
     sc = bpy.context.scene
     for nm in [o.name for o in bpy.data.objects if o.name.startswith('PLANT_') and (o.parent is None or not o.parent.name.startswith('PLANT_'))]:
@@ -88,9 +89,44 @@ def plants():
         bpy.context.view_layer.update()
         zs = [(o.matrix_world @ Vector(c)).z for o in new if o.type == 'MESH' for c in o.bound_box]
         height = max(zs) - min(zs) if zs else 1
-        s = (h + .35) * mul / height
+        s = mul / MODEL_H.get(name, height)
         piv.matrix_world = Matrix.Translation(loc) @ Matrix.Rotation(sum(map(ord, nm)) % 6, 4, 'Z') @ Matrix.Scale(s, 4)
         bpy.context.view_layer.update()
         zmin = min((o.matrix_world @ Vector(c)).z for o in new if o.type == 'MESH' for c in o.bound_box)
         piv.matrix_world = Matrix.Translation((0, 0, loc.z - zmin)) @ piv.matrix_world  # stand the pot on the floor
         print('plant', typ, '->', name, 'scale', round(s, 2))
+
+TREE_MODEL = {'0': 'island_tree_02', '1': 'searsia_lucida'}
+def trees():
+    """Replace procedural street trees (TREE_<flowering>_<height>) with instanced scanned trees."""
+    items = [o for o in bpy.data.objects if o.name.startswith('TREE_') and (o.parent is None or not o.parent.name.startswith('TREE_'))]
+    if not items: return
+    sc = bpy.context.scene
+    protos = {}
+    for kind, name in TREE_MODEL.items():
+        path = os.path.join(MODELS, name, f'{name}_1k.gltf')
+        if not os.path.exists(path): continue
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=path)
+        new = [o for o in bpy.data.objects if o not in before]
+        meshes = [o for o in new if o.type == 'MESH']
+        bpy.context.view_layer.update()
+        zs = [(o.matrix_world @ Vector(c)).z for o in meshes for c in o.bound_box]
+        # keep world-space mesh matrices relative to the model's base, then hide the prototype
+        base = Matrix.Translation((0, 0, -min(zs)))
+        protos[kind] = ([(o.data, base @ o.matrix_world.copy()) for o in meshes], max(zs) - min(zs))
+        for o in new: o.hide_render = True; o.hide_viewport = True
+    n = 0
+    for ob in items:
+        kind, h = ob.name.split('.')[0].split('_')[1:3]
+        if kind not in protos: continue
+        loc = ob.matrix_world.translation.copy()
+        for c in list(ob.children_recursive) + [ob]: bpy.data.objects.remove(c, do_unlink=True)
+        parts, height = protos[kind]
+        s = float(h) * 1.15 / height
+        M = Matrix.Translation(loc) @ Matrix.Rotation(n * 2.3, 4, 'Z') @ Matrix.Scale(s, 4)
+        for data, mw in parts:
+            inst = bpy.data.objects.new(f'tree{n}', data); sc.collection.objects.link(inst)
+            inst.matrix_world = M @ mw
+        n += 1
+    print('trees replaced', n)

@@ -183,9 +183,11 @@ window.ready = true;
 
 // ---------- export to Blender: set geometry (glTF) + camera + lights as JSON
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+const trackedList = () => [...world.animated.tracked, ...world.animated.doors.entry];
 window.flat.exportShot = async (i, f) => {
   world.animated.fans.forEach((fa, k) => { fa.userData.rotor.name = `FANROTOR_${k}`; });
   world.animated.beads.forEach((b, j) => b.strands.forEach((st, k) => { st.m.name = `BEAD_${j}_${k}`; }));
+  trackedList().forEach((o, k) => { o.name = `ANIM_${k}`; });
   setupShot(i); applyTime(f / FPS); camera.updateMatrixWorld(true);
   scene.updateMatrixWorld(true);
   const exp = new THREE.Scene();
@@ -195,6 +197,8 @@ window.flat.exportShot = async (i, f) => {
     g.traverse(o => {
       if (o.isRectAreaLight) lights.push({ type: 'area', m: o.matrixWorld.elements.slice(), w: o.width, h: o.height, color: o.color.toArray(), intensity: o.intensity });
       else if (o.isPointLight && o.castShadow) lights.push({ type: 'point', m: o.matrixWorld.elements.slice(), color: o.color.toArray(), intensity: o.intensity });
+      else if (o.isDirectionalLight) { const d = new THREE.Vector3().subVectors(o.target.getWorldPosition(new THREE.Vector3()), o.getWorldPosition(new THREE.Vector3())).normalize(); lights.push({ type: 'sun', dir: d.toArray(), color: o.color.toArray(), intensity: o.intensity }); }
+      else if (o.isHemisphereLight) lights.push({ type: 'hemi', color: o.color.toArray(), ground: o.groundColor.toArray(), intensity: o.intensity });
       if (o.isReflector) o.userData.mirror = true;
     });
     exp.add(g.clone());
@@ -217,13 +221,14 @@ window.flat.exportShot = async (i, f) => {
 window.flat.exportAnim = (i) => {
   const { frames } = setupShot(i); const cams = [];
   world.animated.fans.forEach((f, k) => { f.userData.rotor.name = `FANROTOR_${k}`; });
-  const beads = [];
+  const beads = [], objs = [];
   for (const b of world.animated.beads) for (const st of b.strands) { st.ax = st.az = st.vx = st.vz = 0; st.m.rotation.set(0, 0, 0); }
   simT = 0;
   for (let f = 0; f < frames; f++) {
     const t = f / FPS; applyTime(t); camera.updateMatrixWorld(true); cams.push({ m: camera.matrixWorld.elements.slice(), fov: camera.fov });
     while (simT < t) { simT += 1 / 120; for (const b of world.animated.beads) b.update(camera, simT, 1 / 120); }
     beads.push(world.animated.beads.map(b => b.strands.map(st => [+st.az.toFixed(4), +st.ax.toFixed(4)])));
+    if (SHOTS[i].sets.some(n => n === 'balcony' || n === 'lobby')) objs.push(trackedList().map(o => { o.updateMatrix(); return o.matrix.elements.map(v => +v.toFixed(4)); }));
   }
-  return { name: SHOTS[i].name, frames, fps: FPS, cams, beads, fanSpeed: 2.4, label: SHOTS[i].label || null, kicker: SHOTS[i].kicker || null, dur: SHOTS[i].dur };
+  return { name: SHOTS[i].name, frames, fps: FPS, cams, beads, objs, title: !!SHOTS[i].title, fadeIn: SHOTS[i].fadeIn || 0, fadeOut: SHOTS[i].fadeOut || 0, fanSpeed: 2.4, label: SHOTS[i].label || null, kicker: SHOTS[i].kicker || null, dur: SHOTS[i].dur };
 };
