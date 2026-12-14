@@ -8,3 +8,5 @@ out/*.mp4
 __pycache__/
 out/bframes/
 out/bt/
+out/blender_fix/
+out/blender_extra/
