@@ -936,7 +936,7 @@ export async function buildWorld(scene, renderer) {
       const fw = [d, d, w, w, w, w];
       for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * fw[f] / 24, uv.getY(i) * h / 24); }
       const F = facades[Math.floor(rnd() * facades.length)];
-      const m = std({ map: F.map, emissiveMap: F.emissiveMap, emissive: 0xffffff, emissiveIntensity: 1.6, roughness: .85 });
+      const m = std({ map: F.map, emissiveMap: F.emissiveMap, emissive: 0xffffff, emissiveIntensity: 1.2, roughness: .85 }); m.name = 'wallFacade';
       mesh(BC, g, m, (x0 + x1) / 2, G0 + h / 2, (z0 + z1) / 2, false);
       B(BC, std({ color: 0xbab2a4, roughness: .9 }), x0 - .2, x1 + .2, G0 + h, G0 + h + .9, z0 - .2, z1 + .2, { cast: false }); // parapet
       if (rnd() < .5) mesh(BC, new THREE.CylinderGeometry(.7, .7, 1.4, 12), std({ color: 0x222222, roughness: .6 }), x0 + 2, G0 + h + 1.6, z0 + 2, false); // water tank

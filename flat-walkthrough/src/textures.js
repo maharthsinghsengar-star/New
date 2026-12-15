@@ -460,20 +460,31 @@ export function roadTexture() {
 }
 // building facade, 8 bays x 8 floors = 24 m x 24 m. returns { map, emissiveMap }
 export function facadeTextures(base) {
-  const S = 512, [c, g] = canvas(S, S), [e, eg] = canvas(S, S), b = S / 8;
+  const S = 1024, [c, g] = canvas(S, S), [e, eg] = canvas(S, S), b = S / 8;
   g.fillStyle = base; g.fillRect(0, 0, S, S);
-  for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(0,0,0,${rr(0, .05)})`; g.fillRect(rnd() * S, rnd() * S, rr(2, 8), rr(2, 14)); }
+  const id = g.getImageData(0, 0, S, S), d = id.data; // weathered plaster mottling
+  for (let i = 0; i < d.length; i += 4) { const px = (i / 4) % S, py = Math.floor(i / 4 / S); const n = (fbm(px * .008, py * .008, 3) - .5) * 40 + (rnd() - .5) * 12; d[i] += n; d[i + 1] += n; d[i + 2] += n * .9; }
+  g.putImageData(id, 0, 0);
   eg.fillStyle = '#000'; eg.fillRect(0, 0, S, S);
   for (let fy = 0; fy < 8; fy++) {
-    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, fy * b + b - 5, S, 5); // slab line
+    g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(0, fy * b + b - 12, S, 12); // floor slab band
+    g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(0, fy * b + b - 15, S, 3);
     for (let fx = 0; fx < 8; fx++) {
-      const x = fx * b + b * .22, y = fy * b + b * .25, w = b * .56, h = b * .45;
-      const lit = rnd() < .38;
-      g.fillStyle = '#d8d4cc'; g.fillRect(x - 2, y - 2, w + 4, h + 4);
-      if (lit) { const col = rnd() < .75 ? [255, rr(200, 225), rr(140, 170)] : [220, 235, 255]; g.fillStyle = `rgb(${col.join(',')})`; g.fillRect(x, y, w, h); eg.fillStyle = `rgb(${col.map(v => v * rr(.6, 1)).join(',')})`; eg.fillRect(x, y, w, h); }
-      else { const gr = g.createLinearGradient(x, y, x, y + h); gr.addColorStop(0, '#8aa0c0'); gr.addColorStop(1, '#2c3442'); g.fillStyle = gr; g.fillRect(x, y, w, h); }
-      g.fillStyle = 'rgba(40,40,40,.6)'; g.fillRect(x + w / 2 - 1, y, 2, h);
-      if (rnd() < .3) { g.fillStyle = 'rgba(60,60,60,.7)'; for (let k = 0; k < 6; k++) g.fillRect(x - 4, y + h * .45 + k * 4, w + 8, 1.5); } // grill
+      const x = fx * b + b * .22, y = fy * b + b * .28, w = b * .56, h = b * .44;
+      for (let k = 0; k < 3; k++) { const sx = x + rnd() * w, sl = b * rr(.3, .75), sg = g.createLinearGradient(0, y + h, 0, y + h + sl); sg.addColorStop(0, 'rgba(38,34,28,.3)'); sg.addColorStop(1, 'rgba(38,34,28,0)'); g.fillStyle = sg; g.fillRect(sx, y + h + 4, rr(3, 9), sl); } // monsoon streaks
+      g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(x - 12, y - 12, w + 24, 12); // shade (chajja) shadow
+      g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(x - 12, y - 16, w + 24, 4);
+      g.fillStyle = '#cbc5ba'; g.fillRect(x - 4, y - 4, w + 8, h + 8);
+      const lit = rnd() < .14;
+      if (lit) { const col = [255, rr(196, 214), rr(128, 158)]; g.fillStyle = `rgb(${col.join(',')})`; g.fillRect(x, y, w, h); eg.fillStyle = `rgb(${col.map(v => v * rr(.3, .6)).join(',')})`; eg.fillRect(x, y, w, h); }
+      else {
+        const gr = g.createLinearGradient(x, y, x + w * .3, y + h); gr.addColorStop(0, '#7d8ba0'); gr.addColorStop(.55, '#323a48'); gr.addColorStop(1, '#171b22'); g.fillStyle = gr; g.fillRect(x, y, w, h);
+        if (rnd() < .45) { g.fillStyle = `rgba(${[[150, 60, 50], [210, 190, 150], [60, 80, 120], [120, 140, 90]][Math.floor(rnd() * 4)].join(',')},.45)`; g.fillRect(x + (rnd() < .5 ? 0 : w * .55), y, w * .45, h); } // curtains
+      }
+      g.fillStyle = 'rgba(30,30,30,.7)'; g.fillRect(x + w / 2 - 2, y, 4, h); g.fillRect(x, y + h * .3, w, 3);
+      g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(x - 6, y + h + 4, w + 12, 5); // sill
+      if (rnd() < .3) { g.fillStyle = 'rgba(55,55,55,.75)'; for (let k = 0; k < 7; k++) g.fillRect(x - 6, y + h * .4 + k * 7, w + 12, 2.5); } // grill
+      if (rnd() < .14) { const ax = x + w + 10, ay = y + h * .45; g.fillStyle = '#e4e3dd'; g.fillRect(ax, ay, b * .17, b * .13); g.fillStyle = 'rgba(0,0,0,.35)'; for (let k = 0; k < 5; k++) g.fillRect(ax + 3, ay + 4 + k * 3.2, b * .17 - 6, 1.2); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(ax, ay + b * .13, b * .17, 3); } // AC unit
     }
   }
   return { map: tex(c), emissiveMap: tex(e) };
