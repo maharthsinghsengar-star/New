@@ -231,7 +231,7 @@ class Game {
   }
   tick(dt) {
     this.time += dt; U.time.value = this.time % 3600; const P = this.P, drive = this.mode === 'drive'; if (this.fix) this.stepFix(dt); else this.raju.idle(this.time); if (this.mode === 'menu') for (const m of this.men) m.idle(this.time); const c = drive ? this.controls() : { st: 0, th: 0, br: 1, hb: 1, hn: false }; if (c.hn !== P.horn) { P.horn = c.hn; snd.horn(c.hn); }
-    if (this.mode !== 'pause') { let n = Math.max(1, Math.ceil(dt / .0085)); for (let i = 0; i < n; i++) this.drive(dt / n, c); this.traffic.update(dt, P, (t, e) => { if (drive) this.event(t, e); }); } this.bw = R.biomeW(P.s); this.stream(); const S = this.S;
+    if (this.mode !== 'pause') { let n = Math.max(1, Math.ceil(dt / .0085)); for (let i = 0; i < n; i++) this.drive(dt / n, c); this.traffic.dark = U.night.value; this.traffic.update(dt, P, (t, e) => { if (drive) this.event(t, e); }); } this.bw = R.biomeW(P.s); this.stream(); const S = this.S;
     if (drive) { this.clock = (this.clock || 0) + dt; if (this.clock > 150 && !ui.lockTime) { this.clock = 0; if (this.tkey !== 'monsoon' && this.bw[0] + this.bw[1] > .6 && Math.random() < .3) this.setTime('monsoon'); else this.setTime(ORDER[(ORDER.indexOf(this.dayKey) + 1) % ORDER.length]); }
       const D = R.dhabaNear(P.s); this.nearDhaba = Math.abs(P.s - D.s) < 48 && Math.abs(P.v) < 2.2; const b = this.bw.indexOf(Math.max(...this.bw)); this.lastB = b; if (S.fuel <= 0 && Math.abs(P.v) < .3 && !this.fw) { this.fw = 1; ui.toast('डीज़ल ख़त्म!', 'A passing driver sells you a can • −₹800'); setTimeout(() => { S.fuel = .22; S.money = Math.max(0, S.money - 800); this.fw = 0; }, 2500); } if (n10(this.time, dt)) this.save(); }
     this.sky.update(dt, this._foc = (this._foc || new THREE.Vector3()).set(P.x - Math.sin(P.yaw) * 22, P.y, P.z - Math.cos(P.yaw) * 22), this.cam, this.bw); const rn = this.sky.cur.rain || 0; U.rain.value = rn; U.wet.value = damp(U.wet.value, rn, rn > U.wet.value ? .35 : .06, dt); U.level.value = lerp(-.078, -.036, U.wet.value); U.wind.value = .8 + rn * .9;
@@ -242,7 +242,7 @@ class Game {
   }
   resize() { // always 16:9, never wider than the level's budget and never so small that it looks soft
     this.dirty = false; ui.layout(); this.vo = null; const w = ui.vw, dpr = devicePixelRatio || 1, full = Math.min(w * Math.min(dpr, Math.max(Q.pr, 720 / w)), LEAN ? 1280 : Q.wide), least = Math.min(full, Q.phone ? 800 : 960); this.floor = least / full;
-    const W = Math.max(16, Math.round(Math.max(least, full * (this.scale || 1)) / 16) * 16), H = W * 9 / 16; if (W !== this.bufW || this.post.w !== W) { this.bufW = W; renderer.setPixelRatio(1); renderer.setSize(W, H, false); this.post.size(W, H); } this.cam.aspect = 16 / 9; this.cam.updateProjectionMatrix();
+    const W = Math.max(16, Math.round(Math.max(least, full * (this.scale || 1)) / 16) * 16), H = W * 9 / 16; if (W !== this.bufW || this.post.w !== W) { this.bufW = W; renderer.setPixelRatio(1); renderer.setSize(W, H, false); this.post.size(W, H); } if (this.traffic?.glow) this.traffic.glow.h.value = H; this.cam.aspect = 16 / 9; this.cam.updateProjectionMatrix();
   }
   loop(t) {
     requestAnimationFrame(t => this.loop(t)); if (this.hold) return; const ms = t - this.last; this.last = t; if (this.mode === 'pause') { if (this.dirty) { this.resize(); this.camera(0); this.render(); } return; } if (ms <= 0) return;

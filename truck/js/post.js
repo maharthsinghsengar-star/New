@@ -52,12 +52,12 @@ export class Post {
         vec3 s=(texture2D(t,u+vec2(px.x,0.)).rgb+texture2D(t,u-vec2(px.x,0.)).rgb+texture2D(t,u+vec2(0.,px.y)).rgb+texture2D(t,u-vec2(0.,px.y)).rgb)*.25;c=max(c+clamp((c-s)*.28,-.12*c,.12*c),0.);
         if(dofOn>0.){vec4 d=texture2D(tD,u);c=mix(c,d.rgb,smoothstep(.0008,.0032,d.a));}
         c=safe(c)+safe(texture2D(tB,u).rgb)*bloom;c*=ex;c*=vec3(1.+temp,1.,1.-temp*1.35);
-        c=aces(c*1.18);                                                             // filmic curve
+        c=aces(c*1.18);c=mix(c,.42+.36*(1.-exp((.42-c)/.36)),step(.42,c));                                                             // filmic curve
         float l=dot(c,vec3(.2126,.7152,.0722));c*=mix(shc,hic,smoothstep(.05,.75,l));   // split toning
         l=dot(c,vec3(.2126,.7152,.0722));float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b));c=mix(vec3(l),c,sat+(1.-(mx-mn))*.14);c=max(c,0.); // vibrance
         c=mix(c,c*c*(3.-2.*c),(con-1.)*3.2);
         c*=1.-vig*smoothstep(.12,.62,r2);c*=1.-tired*.55*smoothstep(.10,.50,r2);c+=flash;
-        c=pow(c,vec3(1./2.2));c+=(h21(gl_FragCoord.xy+fract(time)*91.)-.5)*.022;gl_FragColor=vec4(c,1.);}`, { ...D, t: null, tB: null, tD: null, ex: 1, sat: 1, con: 1, temp: 0, bloom: .034, dofOn: 1, time: sh(U.time), vig: .42, tired: 0, flash: 0, rainL: 0, asp: 1, shc: new THREE.Vector3(1, 1, 1), hic: new THREE.Vector3(1, 1, 1) });
+        c=pow(c,vec3(1./2.2));c+=(h21(gl_FragCoord.xy+fract(time)*91.)-.5)*.022;gl_FragColor=vec4(c,1.);}`, { ...D, t: null, tB: null, tD: null, ex: 1, sat: 1, con: 1, temp: 0, bloom: .024, dofOn: 1, time: sh(U.time), vig: .42, tired: 0, flash: 0, rainL: 0, asp: 1, shc: new THREE.Vector3(1, 1, 1), hic: new THREE.Vector3(1, 1, 1) });
     this.foc = 12; this.ap = .003;
   }
   size(w, h) {

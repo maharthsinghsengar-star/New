@@ -3,14 +3,14 @@ import { U } from './assets.js';
 
 // sun: colour x intensity; fog: colour, density, height falloff; grade: temperature, saturation, contrast, lift tint
 export const TIMES = {
-  morning: { sky: 'sunrise', hi: 'सुबह', name: 'Sunrise', el: 9, su: .6006, az: .62, sun: [1.0, .66, .38], si: 4.4, env: 1.12, sk: .80, ground: [.20, .17, .13], fog: [.66, .57, .52], fd: .0024, fh: 26, haze: .55, exp: .98, sat: 1.12, con: 1.05, temp: .05, shadow: [.98, 1.0, 1.06], high: [1.06, 1.0, .92], night: .25, cloud: .15 },
-  noon: { sky: 'noon', hi: 'दोपहर', name: 'Noon', el: 52, su: .5947, az: 2.35, sun: [1.0, .95, .86], si: 4.9, env: .72, sk: .74, ground: [.30, .25, .18], fog: [.62, .72, .84], fd: .0010, fh: 90, haze: .7, exp: .94, sat: 1.16, con: 1.07, temp: .015, shadow: [.98, 1.0, 1.04], high: [1.03, 1.0, .97], night: 0, cloud: .55 },
-  golden: { sky: 'late', hi: 'शाम', name: 'Golden hour', el: 19, su: .6006, az: -.72, sun: [1.0, .74, .42], si: 4.9, env: .95, sk: .46, ground: [.30, .22, .14], fog: [.66, .56, .44], fd: .0010, fh: 60, haze: .42, exp: 1.04, sat: 1.18, con: 1.08, temp: .05, shadow: [.95, .99, 1.08], high: [1.08, 1.0, .88], night: 0, cloud: .35 },
-  dusk: { sky: 'dusk', hi: 'सांझ', name: 'Dusk', el: 6, su: .6006, az: -.45, sun: [1.0, .46, .24], si: 2.6, env: .88, sk: .92, ground: [.12, .10, .11], fog: [.60, .46, .50], fd: .0019, fh: 40, haze: .6, exp: 1.10, sat: 1.16, con: 1.06, temp: .03, shadow: [.95, .96, 1.12], high: [1.08, .98, .92], night: .7, cloud: .3 },
+  morning: { sky: 'sunrise', hi: 'सुबह', name: 'Sunrise', el: 24, su: .6006, az: 2.3, sun: [1.0, .66, .38], si: 4.2, env: 1.2, sk: .62, ground: [.20, .17, .13], fog: [.66, .57, .52], fd: .0024, fh: 26, haze: .3, exp: .94, sat: 1.12, con: 1.05, temp: .05, shadow: [.98, 1.0, 1.06], high: [1.06, 1.0, .92], night: .25, cloud: .15 },
+  noon: { sky: 'noon', hi: 'दोपहर', name: 'Noon', el: 52, su: .5947, az: 2.35, sun: [1.0, .95, .86], si: 4.1, env: .72, sk: .60, ground: [.30, .25, .18], fog: [.62, .72, .84], fd: .0010, fh: 90, haze: .7, exp: .90, sat: 1.16, con: 1.07, temp: .015, shadow: [.98, 1.0, 1.04], high: [1.03, 1.0, .97], night: 0, cloud: .55 },
+  golden: { sky: 'late', hi: 'शाम', name: 'Golden hour', el: 33, su: .6006, az: 2.12, sun: [1.0, .74, .42], si: 4.5, env: 1.0, sk: .40, ground: [.30, .22, .14], fog: [.66, .56, .44], fd: .0010, fh: 60, haze: .22, exp: 1.0, sat: 1.18, con: 1.08, temp: .05, shadow: [.95, .99, 1.08], high: [1.08, 1.0, .88], night: 0, cloud: .35 },
+  dusk: { sky: 'dusk', hi: 'सांझ', name: 'Dusk', el: 8, su: .6006, az: 2.4, sun: [1.0, .46, .24], si: 2.6, env: .88, sk: .70, ground: [.12, .10, .11], fog: [.60, .46, .50], fd: .0019, fh: 40, haze: .35, exp: 1.06, sat: 1.16, con: 1.06, temp: .03, shadow: [.95, .96, 1.12], high: [1.08, .98, .92], night: .7, cloud: .3 },
   monsoon: { sky: 'rain', hi: 'मानसून', name: 'Monsoon', el: 48, su: .5811, az: 1.2, sun: [.82, .92, 1.0], si: 1.25, env: .95, sk: .95, ground: [.14, .15, .13], fog: [.52, .58, .62], fd: .0052, fh: 85, haze: .35, exp: 1.12, sat: 1.12, con: 1.05, temp: -.03, shadow: [.96, 1.02, 1.05], high: [.98, 1.0, 1.02], night: .3, cloud: .2, rain: 1 },
   night: { sky: 'night', hi: 'रात', name: 'Night', el: 42, su: .80, az: .9, sun: [.55, .70, 1.0], si: .50, env: .105, sk: .095, ground: [.05, .05, .06], fog: [.055, .07, .11], fd: .0030, fh: 45, haze: .5, exp: 1.62, sat: 1.05, con: 1.06, temp: -.04, shadow: [.90, .98, 1.16], high: [1.06, 1.0, .93], night: 1, cloud: .2 },
 };
-const SUN = 7; // brightest the sky may get on screen, so the sun is a disc and not a glare
+const SUN = 2.6; // brightest the sky may get on screen, so the sun is a disc and not a glare
 export const ORDER = ['morning', 'noon', 'golden', 'dusk', 'night'];
 const NUM = ['el', 'az', 'si', 'env', 'sk', 'fd', 'fh', 'haze', 'exp', 'sat', 'con', 'temp', 'night', 'cloud'], VEC = ['sun', 'ground', 'fog', 'shadow', 'high'];
 

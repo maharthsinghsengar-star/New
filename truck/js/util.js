@@ -112,6 +112,18 @@ export class Kit {
   geos() { const o = {}; for (const k in this.b) o[k] = merge(this.b[k]); return o; }
   build(mats, group = new THREE.Group(), shadow = true) { const G = this.geos(); for (const k in G) { const m = new THREE.Mesh(G[k], mats[k]); if (!mats[k]) console.warn('no material', k); m.castShadow = shadow && !mats[k]?.transparent; m.receiveShadow = true; m.name = k; group.add(m); } return group; }
 }
-export function canvas(w, h, draw) { const c = document.createElement('canvas'), k = w > 600 ? ART.k : 1; c.width = w * k; c.height = h * k; const x = c.getContext('2d'); x.scale(k, k); draw(x, w, h); return c; }
+// Some phone browsers ignore textAlign for Hindi and start the words at the centre line instead. So centring is done here,
+// from where the ink really lands: each text is painted once on a spare canvas, always left aligned, and its pixels are found.
+const inks = new Map(); let spare;
+function ink(font, t) {
+  const key = font + '|' + t; let k = inks.get(key); if (k) return k; const W = 2048, H = 160, X = 500, px = t.length > 26 ? 32 : 64; if (!spare) { const c = document.createElement('canvas'); c.width = W; c.height = H; spare = c.getContext('2d', { willReadFrequently: true }); }
+  spare.clearRect(0, 0, W, H); spare.font = font.replace(/[\d.]+px/, px + 'px'); spare.textBaseline = 'middle'; spare.textAlign = 'left'; spare.fillStyle = '#000'; spare.fillText(t, X, H / 2); const d = spare.getImageData(0, 0, W, H).data; let l = W, r = -1; for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 60) { if (x < l) l = x; if (x > r) r = x; }
+  k = r < 0 ? { l: 0, r: spare.measureText(t).width / px } : { l: (l - X) / px, r: (r + 1 - X) / px }; inks.set(key, k); return k;
+}
+function steady(x) {
+  const size = () => +/([\d.]+)px/.exec(x.font)[1], P = Object.getPrototypeOf(x); x.measureText = t => { const k = ink(x.font, t); return { width: (k.r - k.l) * size() }; };
+  for (const f of ['fillText', 'strokeText']) x[f] = (t, cx, cy, fit) => { const al = x.textAlign; t = String(t); if (fit && x.measureText(t).width > fit) { const q = fit / x.measureText(t).width; x.save(); x.translate(cx, cy); x.scale(q, 1); x[f](t, 0, 0); x.restore(); return; } if (al === 'center' || al === 'right') { const k = ink(x.font, t); cx -= (al === 'center' ? (k.l + k.r) / 2 : k.r) * size(); x.textAlign = 'left'; } P[f].call(x, t, cx, cy); x.textAlign = al; }; return x;
+}
+export function canvas(w, h, draw) { const c = document.createElement('canvas'), k = w > 600 ? ART.k : 1; c.width = w * k; c.height = h * k; const x = steady(c.getContext('2d')); x.scale(k, k); draw(x, w, h); return c; }
 export const freeAfterUpload = root => root.traverse(m => { if (m.isMesh && !m.isInstancedMesh && !m.userData.keep) { const g = m.geometry, f = function () { this.array = null; }; for (const k in g.attributes) g.attributes[k].onUpload(f); g.index?.onUpload(f); } });
 export function ctex(c, { srgb = true, repeat = false, aniso = 8 } = {}) { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; return t; }

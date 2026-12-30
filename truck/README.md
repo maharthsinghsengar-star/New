@@ -49,6 +49,8 @@ The driving screen stays clear: camera, pause and radio icons, speed, and a gaug
 
 The title screen is live: the truck parked in the dhaba's yard, the driver and his helper beside it, and Raju Bhaiya with his toolbox (`YARD` in `js/main.js` holds every position). Sahyadri starts just past that dhaba, so driving begins at once. `assets/hero.webp`, the loading picture, is a still of the same view.
 
+Hindi lettering is centred by `steady()` in `js/util.js`, from where the ink really lands, because iPhone browsers can ignore `textAlign` for it. Draw every sign through `canvas()` so it gets this. Oncoming drivers flash their dipper (`shine()` in `js/traffic.js`). The sun stays behind the driver's shoulder (`az` in `js/sky.js`) so it never glares down the road.
+
 ## Credits
 
 - Ground, wall and rock scans, trees, props and HDRI skies: [Poly Haven](https://polyhaven.com), CC0
