@@ -38,7 +38,7 @@ Gamepads and touch screens work too.
 | Crash dents on the truck and other vehicles | `js/dents.js` |
 | Driving model, cameras, game rules | `js/main.js` |
 
-The picture is always 16:9. Graphics quality can be forced with `?q=low`, `medium`, `high` or `ultra`.
+The picture is always 16:9 and landscape; on an upright phone the game turns itself sideways. Graphics quality can be forced with `?q=low`, `medium`, `high` or `ultra`.
 
 ## Credits
 
