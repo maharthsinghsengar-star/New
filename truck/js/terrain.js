@@ -1,4 +1,4 @@
-import { THREE, clamp, lerp, smooth, n2, fbm, hash, hash2 } from './util.js';
+import { ART, THREE, clamp, lerp, smooth, n2, fbm, hash, hash2 } from './util.js';
 import { L, U, NOISE, patch } from './assets.js';
 import * as R from './road.js';
 
@@ -138,7 +138,7 @@ function grid(s0, rows, step, cols, amp, sink) { // terrain patch in (s,d) space
   const G = new THREE.BufferGeometry(), at = (n, a, s) => G.setAttribute(n, new THREE.BufferAttribute(a, s)); at('position', P, 3); at('normal', N, 3); at('aSD', S, 2); at('w0', W0, 4); at('w1', W1, 4); at('color', C, 3); at('aAmp', A, 1); G.setIndex(I); G.computeBoundingSphere(); return G;
 }
 function roadGeo(s0) {
-  const step = .32, rows = CH / step + 1, cols = []; for (let i = 0; i <= 36; i++) cols.push(lerp(-R.EDGE, R.EDGE, i / 36));
+  const step = ART.d < 1 ? .4 : .32, rows = CH / step + 1, cols = []; for (let i = 0; i <= 36; i++) cols.push(lerp(-R.EDGE, R.EDGE, i / 36));
   const nc = cols.length, fx = R.frame(s0), H = new Float32Array((rows + 2) * nc * 3), n = rows * nc, P = new Float32Array(n * 3), N = new Float32Array(n * 3), S = new Float32Array(n * 2), D = new Float32Array(n * 3), W = new Float32Array(n * 4), I = [], pt = {};
   for (let r = -1; r <= rows; r++) { const s = s0 + r * step, f = R.frame(s), q = R.badness(s), w = R.biomeW(s); for (let c = 0; c < nc; c++) { const d = cols[c]; R.place(f, d, pt); const sf = R.surface(s, d, q), o = ((r + 1) * nc + c) * 3; H[o] = pt.x - fx.x; H[o + 1] = f.y - fx.y + sf.h; H[o + 2] = pt.z - fx.z; if (r >= 0 && r < rows) { const k = r * nc + c; S[k * 2] = s - s0; S[k * 2 + 1] = d; D[k * 3] = q; D[k * 3 + 1] = sf.pm; D[k * 3 + 2] = sf.h + (Math.abs(d) > R.HALF ? (Math.abs(d) - R.HALF) * .03 + .03 : 0); W.set(w, k * 4); } } }
   for (let r = 0; r < rows; r++) for (let c = 0; c < nc; c++) {

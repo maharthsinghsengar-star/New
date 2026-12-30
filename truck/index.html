@@ -6,10 +6,31 @@
 <meta name="claude:search" content="An endless 3D Indian truck driving game. Drive a hand-painted lorry through misty ghats, green plains, desert and Himalayan roads, haul cargo between dhabas, stop for chai and diesel, and dodge buses, autos and cows. It has a detailed driver's cabin, eight camera views, day, night and monsoon weather. Also known as a truck simulator, lorry game or Horn OK Please game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="style.css">
+<link rel="preload" as="image" href="assets/hero.webp">
+<link rel="modulepreload" href="vendor/three.core.min.js">
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="js/art.js">
+<link rel="modulepreload" href="js/assets.js">
+<link rel="modulepreload" href="js/audio.js">
+<link rel="modulepreload" href="js/dents.js">
+<link rel="modulepreload" href="js/flora.js">
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/particles.js">
+<link rel="modulepreload" href="js/post.js">
+<link rel="modulepreload" href="js/road.js">
+<link rel="modulepreload" href="js/scenery.js">
+<link rel="modulepreload" href="js/sky.js">
+<link rel="modulepreload" href="js/terrain.js">
+<link rel="modulepreload" href="js/traffic.js">
+<link rel="modulepreload" href="js/truck.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/util.js">
+<link rel="modulepreload" href="js/vehicles.js">
 </head>
 <body data-mode="load">
 <div id="stage">
 <canvas id="view" aria-label="3D view of the truck and road"></canvas>
+<img id="hero" src="assets/hero.webp" alt="">
 
 <main id="menu">
   <header>
@@ -17,11 +38,11 @@
     <h1>Highway Raja</h1>
     <p class="lede">One painted truck, one endless road, and a dhaba every few kilometres.</p>
   </header>
-  <div id="loading" role="status"><div class="bar"><i id="lbar"></i></div><p id="ltext">Starting</p></div>
-  <form id="setup" hidden>
+  <p id="ltext" role="status" hidden></p>
+  <form id="setup">
     <fieldset id="regions"><legend>Start in</legend></fieldset>
     <fieldset id="times"><legend>Time and weather</legend></fieldset>
-    <div class="go"><button type="submit" id="go">Start driving</button><button type="button" id="helpb" class="quiet">Controls</button></div>
+    <div class="go"><button type="submit" id="go" class="wait"><span id="gotext">Loading 0%</span></button><button type="button" id="helpb" class="quiet">Controls</button></div>
     <div class="opts"><label class="q" for="quality">Graphics <select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
     <label class="q" for="assist"><input type="checkbox" id="assist" checked> Steering help</label></div>
     <p id="best"></p>
@@ -43,8 +64,8 @@
     <button data-a="KeyC">Camera</button><button data-a="KeyT">Time</button><button data-a="KeyM">Rain</button><button data-a="KeyR">Radio</button><button data-a="KeyL">Lights</button><button data-a="KeyF">Full screen</button><button data-a="KeyP">Pause</button>
   </nav>
   <div id="pad">
-    <div id="wheel" role="slider" aria-label="Steering" aria-valuenow="0" aria-valuemin="-1" aria-valuemax="1" tabindex="-1"><i></i></div>
-    <div id="pedals"><button id="hornb">Horn</button><button id="brakeb">Brake</button><button id="gasb">Gas</button></div>
+    <div id="wheel" role="slider" aria-label="Steering" aria-valuenow="0" aria-valuemin="-1" aria-valuemax="1" tabindex="-1"><img id="wheelimg" src="assets/ui-wheel.webp" alt="" draggable="false"></div>
+    <div id="pedals"><button id="hornb">Horn</button><button id="brakeb"><span>Brake</span></button><button id="gasb"><span>Gas</span></button></div>
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"><b lang="hi"></b><span></span></div>
@@ -67,12 +88,17 @@
 <section id="help" hidden aria-label="Controls">
   <h2>Controls</h2>
   <dl id="keys"></dl>
-  <p id="touchhelp">Turn the wheel on the left to steer. Hold Gas and Brake on the right; keep holding Brake when stopped to reverse. Tap Camera to change the view.</p>
+  <p id="touchhelp">Put a finger on the wheel and turn it round, like a real truck: two full turns for the tightest corner. Let go and it straightens itself. Press its centre for the horn. Hold Gas and Brake on the right; keep holding Brake when stopped to reverse. Tap Camera to change the view.</p>
   <p>Drag the view to look around. Gamepads work too. Drive on the left, honk to move cattle and slow traffic, and pull into the dhaba yard on the left to stop.</p>
   <button id="closeh">Close</button>
 </section>
 </div>
-<p id="turnhint" hidden>Turn your phone sideways to play</p>
+<div id="gate" hidden role="alert">
+  <svg viewBox="0 0 200 200" aria-hidden="true"><path class="arc" d="M150 34a86 86 0 0 1 32 74m0 0-14-15m14 15 13-17" fill="none" stroke="#ffc21a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><g class="ph"><rect x="62" y="28" width="76" height="144" rx="14" fill="#fff3d8"/><rect x="70" y="40" width="60" height="120" rx="5" fill="#5c0a12"/><path d="M70 122h60v33a5 5 0 0 1-5 5H75a5 5 0 0 1-5-5z" fill="#2b2b2e"/><path d="M98 126h4v9h-4zm0 15h4v9h-4z" fill="#ffc21a"/><circle cx="112" cy="66" r="11" fill="#ffc21a"/><path d="M70 122V98l18-20 16 18 9-9 17 19v16z" fill="#0c7a5b"/></g></svg>
+  <h2 lang="hi">फ़ोन घुमाइए</h2>
+  <p>Turn your phone sideways to play</p>
+  <p class="tip">Screen not turning? Open Control Centre and switch off the rotation lock.</p>
+</div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

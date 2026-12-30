@@ -2,43 +2,50 @@ import { THREE } from './util.js';
 
 export const LAYERS = ['grass', 'laterite', 'cliff', 'sand', 'dry', 'pebble', 'snow', 'gravel', 'crack', 'asphalt', 'asphalt2', 'mud'];
 export const L = Object.fromEntries(LAYERS.map((n, i) => [n, i]));
-const SKIES = ['sunrise', 'noon', 'late', 'dusk', 'rain', 'night'];
 const MATS = ['planks', 'rust', 'corr', 'tiles', 'brick', 'plaster', 'plaster2', 'hessian', 'fabric', 'leather', 'thatch', 'bark', 'palm', 'denim'];
 const TREES = ['jaca', 'jungle', 'acacia', 'fir'], PROPS = ['rockA', 'rockB', 'rockC', 'chair', 'pot', 'bench', 'table', 'lpg', 'sack', 'crate'];
 const base = new URL('../assets/', import.meta.url).href;
+export const PHONE = matchMedia('(pointer:coarse)').matches;
 
-export async function loadAssets(renderer, texSize, onProgress) {
-  let done = 0, total = 0; const tick = p => { total++; return p.then(r => { done++; onProgress(done / total); return r; }); };
-  const img = u => tick(new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Could not load ' + u)); i.src = base + u; }));
-  const json = u => tick(fetch(base + u).then(r => { if (!r.ok) throw new Error('Could not load ' + u); return r.json(); }));
-  const font = (f, u, w) => tick(new FontFace(f, `url(${base}fonts/${u})`, { weight: w }).load().then(x => document.fonts.add(x)));
-  const tex = (i, srgb, rep = true) => { const t = new THREE.Texture(i); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; return t; };
-  const A = { mat: {}, sky: {}, veg: {}, prop: {} };
-  const jobs = [];
-  const U = { deva: 'U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF' };
-  for (const [f, n, w] of [['Yatra One', 'yatra-one', '400'], ['Baloo 2', 'baloo-2', '500'], ['Baloo 2', 'baloo-2', '700'], ['Baloo 2', 'baloo-2', '800']])
-    jobs.push(font(f, `${n}-latin-${w}-normal.woff2`, w), tick(new FontFace(f, `url(${base}fonts/${n}-devanagari-${w}-normal.woff2)`, { weight: w, unicodeRange: U.deva }).load().then(x => document.fonts.add(x))));
-  const layerImgs = LAYERS.map(n => Promise.all(['a', 'n', 'h'].map(k => img(`terrain/${n}_${k}.jpg`))));
-  for (const n of SKIES) jobs.push(img(`sky/${n}.jpg`).then(i => { const t = tex(i, false, false); t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; A.sky[n] = t; }));
-  for (const n of MATS) jobs.push(Promise.all(['diff', 'nor', 'arm'].map(k => img(`mat/${n}_${k}.jpg`))).then(([d, m, r]) => { A.mat[n] = { map: tex(d, true), normalMap: tex(m), arm: tex(r) }; }));
-  for (const n of TREES) jobs.push(Promise.all([img(`veg/${n}_atlas.webp`), img(`veg/${n}_bill.webp`), img(`veg/${n}_bark.jpg`), json(`veg/${n}.json`)]).then(([a, b, c, d]) => { A.veg[n] = { atlas: tex(a, true, false), bill: tex(b, true, false), bark: tex(c, true), data: d }; }));
-  jobs.push(img('veg/plants.webp').then(i => { A.veg.plants = tex(i, true, false); }));
-  jobs.push(json('veg/props.json').then(p => { A.propGeo = p; }));
-  for (const n of PROPS) jobs.push(Promise.all([img(`veg/${n}_d.jpg`), img(`veg/${n}_n.jpg`)]).then(([d, m]) => { A.prop[n] = { map: tex(d, true), normalMap: tex(m) }; for (const k of ['map', 'normalMap']) A.prop[n][k].flipY = false, A.prop[n][k].needsUpdate = true; }));
+// `lite` pulls a handful of texture sheets (about 5 MB); the full set is only for the two top settings on a computer.
+export async function loadAssets(renderer, texSize, lite, sky, onProgress) {
+  const W = lite ? { 'geo.bin': 250, 'ta.webp': 524, 'tn.webp': 600, 'th.webp': 382, 'md.webp': 551, 'mn.webp': 310, 'mr.webp': 72, 'pd.webp': 69, 'pn.webp': 58, 'bill.webp': 196, 'leaf.webp': 910 } : {}; let done = 0, total = 0;
+  const tick = (p, w = 90) => { total += w; return p.then(r => { done += w; onProgress(done / total); return r; }); };
+  const image = async u => { const i = new Image(); i.src = base + u; try { await i.decode(); } catch { await new Promise((ok, no) => { const j = new Image(); j.onload = () => { ok(); }; j.onerror = () => no(new Error('Could not load ' + u)); j.src = base + u + '?r=1'; i.src = j.src; }); await i.decode().catch(() => { }); } return i; }, img = u => tick(image(u), W[u.split('/').pop()]);
+  const font = (f, u, w, o) => tick(new FontFace(f, `url(${base}fonts/${u})`, { weight: w, ...o }).load().then(x => document.fonts.add(x)), 40);
+  const tex = (i, srgb, rep = true) => { const t = new THREE.Texture(i); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = lite ? 4 : 8; t.needsUpdate = true; return t; };
+  const A = { mat: {}, sky: {}, veg: {}, prop: {} }, jobs = [], U = 'U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF';
+  for (const [f, n, w] of [['Yatra One', 'yatra-one', '400'], ['Baloo 2', 'baloo-2', '500'], ['Baloo 2', 'baloo-2', '700'], ['Baloo 2', 'baloo-2', '800']]) jobs.push(font(f, `${n}-latin-${w}-normal.woff2`, w), font(f, `${n}-devanagari-${w}-normal.woff2`, w, { unicodeRange: U }));
+  // skies: only the one on show is fetched; the others arrive when the clock first needs them
+  const wait = {}; A.loadSky = n => wait[n] ||= image(lite ? `lite/${n}.jpg` : `sky/${n}.jpg`).then(i => { const t = tex(i, false, false); t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.anisotropy = 1; return A.sky[n] = t; }).catch(() => { delete wait[n]; }); A.dropSky = n => { if (A.sky[n]) { A.sky[n].dispose(); delete A.sky[n]; delete wait[n]; } }; jobs.push(tick(A.loadSky(sky), 200));
+  jobs.push(tick(fetch(base + 'lite/geo.bin').then(r => { if (!r.ok) throw new Error('Could not load geometry'); return r.arrayBuffer(); }), 250).then(b => { const n = new DataView(b).getUint32(0, true), o0 = 4 + n, m = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), un = (T, [o, l, s = 1]) => { const a = new T(b, o0 + o, l), r = new Array(l); for (let i = 0; i < l; i++) r[i] = a[i] * s; return r; }, geo = g => ({ p: un(Int16Array, g.p), n: un(Int8Array, [...g.n, 1 / 127]), u: un(Int16Array, g.u), i: un(Uint16Array, g.i) });
+    A.propGeo = Object.fromEntries(PROPS.map(k => [k, geo(m.props[k])])); for (const k of TREES) (A.veg[k] ||= {}).data = { ...m[k], trunk: m[k].trunk.map(geo) }; }));
+  const mat = (n, d, m, r) => { A.mat[n] = { map: d, normalMap: m, arm: r }; }, prop = (n, d, m) => { A.prop[n] = { map: d, normalMap: m }; };
 
   // Pack the ground layers into two texture arrays on the GPU: albedo + displacement, normal + roughness + AO
   const mk = () => { const r = new THREE.WebGLArrayRenderTarget(texSize, texSize, LAYERS.length, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); r.texture.wrapS = r.texture.wrapT = THREE.RepeatWrapping; r.texture.anisotropy = 8; return r; };
-  const ta = mk(), tb = mk();
-  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene();
-  const pack = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, uniforms: { a: { value: null }, n: { value: null }, h: { value: null }, mode: { value: 0 } }, vertexShader: 'out vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  const ta = mk(), tb = mk(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene();
+  const pack = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, uniforms: { a: { value: null }, n: { value: null }, h: { value: null }, mode: { value: 0 }, cell: { value: new THREE.Vector4(0, 0, 1, 1) } }, vertexShader: 'out vec2 u;uniform vec4 cell;void main(){u=cell.xy+uv*cell.zw;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: 'in vec2 u;out vec4 o;uniform sampler2D a,n,h;uniform int mode;void main(){vec3 H=texture(h,u).rgb;if(mode==0)o=vec4(sqrt(texture(a,u).rgb),H.r);else o=vec4(texture(n,u).rgb,H.g);}' });
-  sc.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), pack));
-  jobs.push(...layerImgs.map((p, i) => p.then(([a, n, h]) => {
-    const T = [tex(a, true), tex(n), tex(h)]; pack.uniforms.a.value = T[0]; pack.uniforms.n.value = T[1]; pack.uniforms.h.value = T[2];
-    for (const [m, r] of [[0, ta], [1, tb]]) { pack.uniforms.mode.value = m; renderer.setRenderTarget(r, i); renderer.render(sc, cam); }
-    renderer.setRenderTarget(null); T.forEach(t => t.dispose());
-  })));
-  await Promise.all(jobs); A.ta = ta.texture; A.tb = tb.texture; return A;
+  sc.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), pack)); const layer = (i, T, cell) => { pack.uniforms.a.value = T[0]; pack.uniforms.n.value = T[1]; pack.uniforms.h.value = T[2]; pack.uniforms.cell.value.set(...cell); for (const [m, r] of [[0, ta], [1, tb]]) { pack.uniforms.mode.value = m; r.texture.generateMipmaps = i === LAYERS.length - 1; renderer.setRenderTarget(r, i); renderer.render(sc, cam); } renderer.setRenderTarget(null); };
+
+  if (lite) {
+    // cut a sheet into separate tiling textures; each goes straight to the GPU through one reused canvas
+    const cuts = {}, cut = (i, k, cols, w, h, srgb, flip = true, rep = true) => { const c = cuts[w + 'x' + h] ||= Object.assign(document.createElement('canvas'), { width: w, height: h }), x = c.getContext('2d'); x.clearRect(0, 0, w, h); x.drawImage(i, (k % cols) * w, Math.floor(k / cols) * h, w, h, 0, 0, w, h); const t = tex(c, srgb, rep); t.flipY = flip; renderer.initTexture(t); return t; };
+    const L = u => img('lite/' + u);
+    jobs.push(Promise.all([L('ta.webp'), L('tn.webp'), L('th.webp')]).then(([a, n, h]) => { const T = [tex(a, true), tex(n), tex(h)]; T.forEach(t => { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.anisotropy = 1; }); LAYERS.forEach((_, i) => layer(i, T, [(i % 4) / 4, 1 - (Math.floor(i / 4) + 1) / 3, 1 / 4, 1 / 3])); T.forEach(t => t.dispose()); }));
+    jobs.push(Promise.all([L('md.webp'), L('mn.webp'), L('mr.webp')]).then(([d, n, r]) => { MATS.forEach((k, i) => mat(k, cut(d, i, 5, 512, 512, true), cut(n, i, 5, 512, 512), cut(r, i, 5, 256, 256))); TREES.forEach((k, i) => { (A.veg[k] ||= {}).bark = cut(d, MATS.length + i, 5, 512, 512, true); }); A.turned = cut(n, 0, 5, 512, 512); }));
+    jobs.push(Promise.all([L('pd.webp'), L('pn.webp')]).then(([d, n]) => PROPS.forEach((k, i) => prop(k, cut(d, i, 5, 256, 256, true, false), cut(n, i, 5, 256, 256, false, false)))));
+    jobs.push(Promise.all([L('leaf.webp'), L('bill.webp')]).then(([a, b]) => TREES.forEach((k, i) => { const v = A.veg[k] ||= {}; v.atlas = cut(a, i, 2, 768, 768, true, true, false); v.bill = cut(b, i, 2, 512, 256, true, true, false); })));
+    jobs.push(img('veg/plants.webp').then(i => { A.veg.plants = tex(i, true, false); })); await Promise.all(jobs); for (const k in cuts) cuts[k].width = cuts[k].height = 0;
+  } else {
+    const queue = LAYERS.map(n => Promise.all(['a', 'n', 'h'].map(k => img(`terrain/${n}_${k}.jpg`)))); jobs.push((async () => { for (let i = 0; i < queue.length; i++) { const [a, n, h] = await queue[i], T = [tex(a, true), tex(n), tex(h)]; layer(i, T, [0, 0, 1, 1]); T.forEach(t => t.dispose()); } })());
+    for (const n of MATS) jobs.push(Promise.all(['diff', 'nor', 'arm'].map(k => img(`mat/${n}_${k}.jpg`))).then(([d, m, r]) => mat(n, tex(d, true), tex(m), tex(r))));
+    for (const n of TREES) jobs.push(Promise.all([img(`veg/${n}_atlas.webp`), img(`veg/${n}_bill.webp`), img(`veg/${n}_bark.jpg`)]).then(([a, b, c]) => { Object.assign(A.veg[n] ||= {}, { atlas: tex(a, true, false), bill: tex(b, true, false), bark: tex(c, true) }); }));
+    for (const n of PROPS) jobs.push(Promise.all([img(`veg/${n}_d.jpg`), img(`veg/${n}_n.jpg`)]).then(([d, m]) => { prop(n, tex(d, true), tex(m)); for (const k of ['map', 'normalMap']) A.prop[n][k].flipY = false; }));
+    jobs.push(img('veg/plants.webp').then(i => { A.veg.plants = tex(i, true, false); })); await Promise.all(jobs); A.turned = A.mat.planks.normalMap.clone(); A.turned.needsUpdate = true;
+  }
+  A.ta = ta.texture; A.tb = tb.texture; return A;
 }
 
 export function geoFrom(d, scale = 1) { // baked {p,n,u,i} -> BufferGeometry
@@ -86,6 +93,7 @@ export function makeMaterials(A) {
   M.bulb = std({ color: 0xffffff, emissive: 0xffb060, emissiveIntensity: 1, vertexColors: true }); M.led = new THREE.MeshBasicMaterial({ vertexColors: true });
   for (const n of ['planks', 'rust', 'corr', 'tiles', 'brick', 'plaster', 'plaster2', 'hessian', 'fabric', 'leather', 'thatch', 'bark', 'palm', 'denim']) M[n] = pbr(n);
   M.fabric.side = M.hessian.side = M.denim.side = M.thatch.side = M.corr.side = THREE.DoubleSide; M.corr.metalness = .5; M.leather.roughness = .9;
+  A.turned.repeat.set(1, .5); A.turned.rotation = Math.PI / 2; M.planks.userData.turned = A.turned; // plank grain running along the truck body
   M.fabric.map = null; // use the weave normals, colour from vertices
   for (const n in A.prop) M['prop_' + n] = std({ map: A.prop[n].map, normalMap: A.prop[n].normalMap, roughness: n === 'pot' ? .3 : .8, metalness: n === 'pot' ? .9 : 0 });
   return M;

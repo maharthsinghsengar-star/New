@@ -26,10 +26,13 @@ export function n2(x, y, seed = 0) {
 export function fbm(x, y, o = 4, seed = 0) { let v = 0, a = .5, t = 0; for (let k = 0; k < o; k++) { v += a * n2(x, y, seed + k); t += a; a *= .5; x = x * 2.03 + 17.1; y = y * 2.03 - 9.7; } return v / t; }
 export function ridge(x, y, o = 4, seed = 0) { let v = 0, a = .5, t = 0; for (let k = 0; k < o; k++) { const n = 1 - Math.abs(n2(x, y, seed + k) * 2 - 1); v += a * n * n; t += a; a *= .5; x = x * 2.1 + 11.3; y = y * 2.1 + 5.9; } return v / t; }
 
+export const ART = { k: 1, d: 1 }; // k: scale of painted canvases, d: roundness of curved parts; phones use less of both
+const seg = (n, lo = 5) => ART.d === 1 ? n : Math.max(Math.min(n, lo), Math.round(n * ART.d));
+
 // ---------- geometry helpers ----------
 const V = THREE.Vector3;
 export function rbox(w, h, d, r = .02, k = 2) {
-  r = Math.min(r, w / 2, h / 2, d / 2); const n = k * 2 + 1;
+  r = Math.min(r, w / 2, h / 2, d / 2); if (ART.d < 1 && r < .06) k = 1; const n = k * 2 + 1;
   const g = new THREE.BoxGeometry(1, 1, 1, n, n, n).toNonIndexed(), p = g.attributes.position, nn = g.attributes.normal, hs = .5 / n;
   const v = new V(), m = new V(), b = new V(w / 2 - r, h / 2 - r, d / 2 - r);
   for (let i = 0; i < p.count; i++) {
@@ -40,16 +43,16 @@ export function rbox(w, h, d, r = .02, k = 2) {
   }
   return g;
 }
-export const cyl = (r1, r2, h, n = 20, open = false) => new THREE.CylinderGeometry(r1, r2, h, n, 1, open);
-export const sph = (r, a = 18, b = 12) => new THREE.SphereGeometry(r, a, b);
+export const cyl = (r1, r2, h, n = 20, open = false) => new THREE.CylinderGeometry(r1, r2, h, seg(n, 6), 1, open);
+export const sph = (r, a = 18, b = 12) => new THREE.SphereGeometry(r, seg(a, 6), seg(b, 4));
 export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-export const tor = (R, r, a = 12, b = 32, arc = TAU) => new THREE.TorusGeometry(R, r, a, b, arc);
-export const lathe = (pts, n = 32) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), n);
-export function tube(pts, r = .02, seg = 24, rad = 8, closed = false) { return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new V(...p)), closed), seg, r, rad, closed); }
+export const tor = (R, r, a = 12, b = 32, arc = TAU) => new THREE.TorusGeometry(R, r, seg(a, 5), seg(b, 10), arc);
+export const lathe = (pts, n = 32) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg(n, 6));
+export function tube(pts, r = .02, sg = 24, rad = 8, closed = false) { return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new V(...p)), closed), seg(sg, 8), r, seg(rad, 5), closed); }
 export function capsule(a, b, r1, r2 = r1, n = 10) { // tapered limb between two points
-  const A = new V(...a), B = new V(...b), d = B.clone().sub(A), L = d.length(), pts = [];
-  for (let i = 0; i <= 4; i++) { const t = -Math.PI / 2 + i / 4 * Math.PI / 2; pts.push([Math.cos(t) * r1 + 1e-4, Math.sin(t) * r1]); }
-  for (let i = 0; i <= 4; i++) { const t = i / 4 * Math.PI / 2; pts.push([Math.cos(t) * r2 + 1e-4, L + Math.sin(t) * r2]); }
+  const A = new V(...a), B = new V(...b), d = B.clone().sub(A), L = d.length(), pts = [], q = ART.d < 1 ? 2 : 4;
+  for (let i = 0; i <= q; i++) { const t = -Math.PI / 2 + i / q * Math.PI / 2; pts.push([Math.cos(t) * r1 + 1e-4, Math.sin(t) * r1]); }
+  for (let i = 0; i <= q; i++) { const t = i / q * Math.PI / 2; pts.push([Math.cos(t) * r2 + 1e-4, L + Math.sin(t) * r2]); }
   const g = lathe(pts, n); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), d.normalize())); g.translate(...a); return g;
 }
 export function shapeGeo(outline, holes, depth, bevel = .012, curve = 6) {
@@ -109,5 +112,6 @@ export class Kit {
   geos() { const o = {}; for (const k in this.b) o[k] = merge(this.b[k]); return o; }
   build(mats, group = new THREE.Group(), shadow = true) { const G = this.geos(); for (const k in G) { const m = new THREE.Mesh(G[k], mats[k]); if (!mats[k]) console.warn('no material', k); m.castShadow = shadow && !mats[k]?.transparent; m.receiveShadow = true; m.name = k; group.add(m); } return group; }
 }
-export function canvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
+export function canvas(w, h, draw) { const c = document.createElement('canvas'), k = w > 600 ? ART.k : 1; c.width = w * k; c.height = h * k; const x = c.getContext('2d'); x.scale(k, k); draw(x, w, h); return c; }
+export const freeAfterUpload = root => root.traverse(m => { if (m.isMesh && !m.isInstancedMesh && !m.userData.keep) { const g = m.geometry, f = function () { this.array = null; }; for (const k in g.attributes) g.attributes[k].onUpload(f); g.index?.onUpload(f); } });
 export function ctex(c, { srgb = true, repeat = false, aniso = 8 } = {}) { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; return t; }

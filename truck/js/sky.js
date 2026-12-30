@@ -14,9 +14,9 @@ export const ORDER = ['morning', 'noon', 'golden', 'dusk', 'night'];
 const NUM = ['el', 'az', 'si', 'env', 'sk', 'fd', 'fh', 'haze', 'exp', 'sat', 'con', 'temp', 'night', 'cloud'], VEC = ['sun', 'ground', 'fog', 'shadow', 'high'];
 
 export class Sky {
-  constructor(renderer, scene, A, q) {
-    this.r = renderer; this.scene = scene; this.A = A; this.cur = structuredClone(TIMES.golden); this.key = 'golden'; this.t = 1; this.dirty = true;
-    const u = this.u = { a: { value: A.sky.late }, b: { value: A.sky.late }, k: { value: 1 }, ra: { value: 0 }, rb: { value: 0 }, ia: { value: 1 }, ib: { value: 1 }, ground: { value: new THREE.Color() }, sun: U.sunDir, sc: U.sunCol, clampV: { value: 60 }, below: { value: 0 }, fogc: { value: new THREE.Color() }, stars: { value: 0 }, time: U.time };
+  constructor(renderer, scene, A, q, first = 'golden') {
+    this.r = renderer; this.scene = scene; this.A = A; this.cur = structuredClone(TIMES[first]); this.key = first; const S0 = A.sky[TIMES[first].sky]; this.t = 1; this.dirty = true;
+    const u = this.u = { a: { value: S0 }, b: { value: S0 }, k: { value: 1 }, ra: { value: 0 }, rb: { value: 0 }, ia: { value: 1 }, ib: { value: 1 }, ground: { value: new THREE.Color() }, sun: U.sunDir, sc: U.sunCol, clampV: { value: 60 }, below: { value: 0 }, fogc: { value: new THREE.Color() }, stars: { value: 0 }, time: U.time };
     const mat = new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 d;void main(){d=(modelMatrix*vec4(position,0.)).xyz;gl_Position=(projectionMatrix*mat4(mat3(viewMatrix))*vec4(d,1.)).xyww;}',
       fragmentShader: `varying vec3 d;uniform sampler2D a,b;uniform float k,ra,rb,ia,ib,clampV,below,stars,time;uniform vec3 ground,sun,sc,fogc;
       vec3 S(sampler2D t,vec3 v,float r){vec2 u=vec2(atan(v.z,v.x)*.15915494+.5+r,asin(clamp(v.y,-1.,1.))*.31830989+.5);vec3 c=pow(textureLod(t,u,0.).rgb,vec3(2.2));return c/(1.-min(c,vec3(.985)));}
@@ -28,7 +28,7 @@ export class Sky {
     this.envScene = new THREE.Scene(); this.envDome = this.dome.clone(); this.envDome.material = mat; this.envScene.add(this.envDome); this.pm = new THREE.PMREMGenerator(renderer); this.envAge = 9;
     const l = this.light = new THREE.DirectionalLight(0xffffff, 3); l.castShadow = true; l.shadow.mapSize.set(q.shadow, q.shadow); const c = l.shadow.camera; c.left = c.bottom = -58; c.right = c.top = 58; c.near = 10; c.far = 420; l.shadow.bias = -.0004; l.shadow.normalBias = .05; l.shadow.radius = 1.6; scene.add(l, l.target);
     this.ridges = this.backdrop(); scene.add(this.ridges);
-    this.set('golden', true);
+    this.set(first, true);
   }
   backdrop() { // far mountain silhouettes that keep pace with the camera
     const g = new THREE.Group(); this.rm = [];
@@ -36,7 +36,9 @@ export class Sky {
       const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); G.setIndex(I); const m = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide, envMapIntensity: .7 }); const M = new THREE.Mesh(G, m); M.frustumCulled = false; M.layers.enable(0); g.add(M); this.rm.push(m); }); return g;
   }
   set(key, now) {
-    if (key === this.key && !now) return; const T = TIMES[key], u = this.u; u.a.value = u.b.value; u.ra.value = u.rb.value; u.ia.value = u.ib.value; u.b.value = this.A.sky[T.sky]; this.from = structuredClone(this.cur); this.key = key; this.t = now ? 1 : 0; this.dirty = true;
+    if (key === this.key && !now) return; const T = TIMES[key], u = this.u; this.want = key;
+    if (!this.A.sky[T.sky]) { this.A.loadSky(T.sky).then(t => { if (t && this.want === key) this.set(key, now); }); return; } u.a.value = u.b.value; u.ra.value = u.rb.value; u.ia.value = u.ib.value; u.b.value = this.A.sky[T.sky]; this.from = structuredClone(this.cur); this.key = key; this.t = now ? 1 : 0; this.dirty = true;
+    for (const n in this.A.sky) if (this.A.sky[n] !== u.a.value && this.A.sky[n] !== u.b.value) this.A.dropSky(n);
     // turn the photograph so its sun sits where our sun light comes from
     const v = this.dir(T.el, T.az); u.rb.value = T.su - (Math.atan2(v.z, v.x) / TAU + .5); u.ib.value = T.sk; if (now) { u.a.value = u.b.value; u.ra.value = u.rb.value; u.ia.value = u.ib.value; this.from = structuredClone(T); } this.step(0);
   }
