@@ -52,10 +52,8 @@
 </main>
 
 <div id="hud" hidden>
-  <div id="where"><b id="region"></b><span id="region2"></span></div>
-  <div id="cash"><b id="money">₹0</b><span id="cargo"></span><span id="cond"></span></div>
   <div id="stone" aria-label="Distance to the next dhaba"><svg viewBox="0 0 120 150" aria-hidden="true"><path d="M8 150V52a52 52 0 0 1 104 0v98z" fill="#f4efe2"/><path d="M8 62V52a52 52 0 0 1 104 0v10z" fill="#ffc21a"/><path d="M100 150V30a52 52 0 0 1 12 22v98z" fill="#000" opacity=".14"/></svg><b id="nh">NH 44</b><span lang="hi">ढाबा</span><strong id="km">2.3</strong><em>km</em></div>
-  <div id="gauges">
+  <div id="gauges" hidden>
     <div class="m" data-k="fuel"><span>Diesel</span><div><i></i></div></div>
     <div class="m" data-k="energy"><span>Driver</span><div><i></i></div></div>
     <div class="m" data-k="health"><span>Truck</span><div><i></i></div></div>
@@ -63,7 +61,9 @@
   <div id="plate"><small id="gear">N</small><b id="speed">0</b><span>km/h</span><div id="rev"><i></i></div></div>
   <button id="prompt" hidden><b lang="hi">ढाबे पर रुकें</b><span>Stop at the dhaba</span><kbd>E</kbd></button>
   <nav id="tools" aria-label="Game controls">
-    <button data-a="KeyC">Camera</button><button data-a="KeyT">Time</button><button data-a="KeyM">Rain</button><button data-a="KeyR">Radio</button><button data-a="KeyL">Lights</button><button data-a="KeyF">Full screen</button><button data-a="KeyP">Pause</button>
+    <button data-a="KeyC" aria-label="Change camera" title="Change camera"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 10h14l3.5 6H41a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V20a4 4 0 0 1 4-4h6.5z" fill="currentColor"/><circle cx="24" cy="27.5" r="9" fill="var(--btn)"/><circle cx="24" cy="27.5" r="5.2" fill="currentColor"/><circle cx="38.5" cy="21.5" r="1.9" fill="var(--btn)"/></svg></button>
+    <button data-a="KeyP" aria-label="Pause" title="Pause"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="11" y="7" width="9" height="34" rx="2.5" fill="currentColor"/><rect x="28" y="7" width="9" height="34" rx="2.5" fill="currentColor"/></svg></button>
+    <button data-a="KeyR" aria-label="Radio station" title="Radio station"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 15 37 4.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><rect x="3" y="14" width="42" height="28" rx="4.5" fill="currentColor"/><circle cx="15.5" cy="28" r="8" fill="var(--btn)"/><circle cx="15.5" cy="28" r="3.2" fill="currentColor"/><rect x="28" y="19" width="13" height="5" rx="1.5" fill="var(--btn)"/><circle cx="31" cy="33.5" r="3.1" fill="var(--btn)"/><circle cx="39" cy="33.5" r="2.1" fill="var(--btn)"/></svg></button>
   </nav>
   <div id="pad">
     <div id="wheel" role="slider" aria-label="Steering" aria-valuenow="0" aria-valuemin="-1" aria-valuemax="1" tabindex="-1"><img id="wheelimg" src="assets/ui-wheel.webp" alt="" draggable="false"></div>
@@ -71,7 +71,6 @@
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"><b lang="hi"></b><span></span></div>
-<div id="pops" aria-hidden="true"></div>
 
 <section id="dhaba" hidden aria-label="Dhaba menu">
   <h2><span lang="hi">शेर-ए-हाईवे ढाबा</span></h2>
@@ -83,8 +82,8 @@
 
 <section id="pausebox" hidden aria-label="Paused">
   <h2>Paused</h2>
-  <div class="go"><button id="resume">Keep driving</button><button id="recover" class="quiet">Reset truck to road</button><button id="helpb2" class="quiet">Controls</button><button id="quit" class="quiet">Main menu</button></div>
-  <p id="stats"></p>
+  <dl id="stats"></dl>
+  <div class="go"><button id="resume">Keep driving</button><button id="recover" class="quiet">Reset truck to road</button><button id="ptime" class="quiet">Time of day</button><button id="prain" class="quiet">Rain</button><button id="helpb2" class="quiet">Controls</button><button id="quit" class="quiet">Main menu</button></div>
 </section>
 
 <section id="help" hidden aria-label="Controls">

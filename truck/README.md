@@ -45,6 +45,8 @@ The picture is always 16:9. It is always landscape: on a phone held upright the 
 
 Damage matters: below about 90% condition the engine loses top speed, then smokes, then misfires. Raju Bhaiya repairs it at any dhaba.
 
+The driving screen stays clear: camera, pause and radio icons, speed, and a gauge only when it runs low. Money, cargo, distances, time of day and rain are in the pause box.
+
 ## Credits
 
 - Ground, wall and rock scans, trees, props and HDRI skies: [Poly Haven](https://polyhaven.com), CC0
