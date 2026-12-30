@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Highway Raja</title>
+<meta name="claude:search" content="An endless 3D Indian truck driving game. Drive a hand-painted lorry through misty ghats, green plains, desert and Himalayan roads, haul cargo between dhabas, stop for chai and diesel, and dodge buses, autos and cows. It has a detailed driver's cabin, eight camera views, day, night and monsoon weather. Also known as a truck simulator, lorry game or Horn OK Please game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./assets/vendor/three.module.min.js"}}</script>
+</head>
+<body data-mode="load">
+<div id="stage">
+<canvas id="view" aria-label="3D view of the truck and road"></canvas>
+
+<main id="menu">
+  <header>
+    <p lang="hi" class="hi">हाईवे राजा</p>
+    <h1>Highway Raja</h1>
+    <p class="lede">One painted truck, one endless road, and a dhaba every few kilometres.</p>
+  </header>
+  <div id="loading" role="status"><div class="bar"><i id="lbar"></i></div><p id="ltext">Starting</p></div>
+  <form id="setup" hidden>
+    <fieldset id="regions"><legend>Start in</legend></fieldset>
+    <fieldset id="times"><legend>Time and weather</legend></fieldset>
+    <div class="go"><button type="submit" id="go">Start driving</button><button type="button" id="helpb" class="quiet">Controls</button></div>
+    <div class="opts"><label class="q" for="quality">Graphics <select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+    <label class="q" for="assist"><input type="checkbox" id="assist" checked> Steering help</label></div>
+    <p id="best"></p>
+  </form>
+</main>
+
+<div id="hud" hidden>
+  <div id="where"><b id="region"></b><span id="region2"></span></div>
+  <div id="cash"><b id="money">₹0</b><span id="cargo"></span><span id="cond"></span></div>
+  <div id="stone" aria-label="Distance to the next dhaba"><svg viewBox="0 0 120 150" aria-hidden="true"><path d="M8 150V52a52 52 0 0 1 104 0v98z" fill="#f4efe2"/><path d="M8 62V52a52 52 0 0 1 104 0v10z" fill="#ffc21a"/><path d="M100 150V30a52 52 0 0 1 12 22v98z" fill="#000" opacity=".14"/></svg><b id="nh">NH 44</b><span lang="hi">ढाबा</span><strong id="km">2.3</strong><em>km</em></div>
+  <div id="gauges">
+    <div class="m" data-k="fuel"><span>Diesel</span><div><i></i></div></div>
+    <div class="m" data-k="energy"><span>Driver</span><div><i></i></div></div>
+    <div class="m" data-k="health"><span>Truck</span><div><i></i></div></div>
+  </div>
+  <div id="plate"><small id="gear">N</small><b id="speed">0</b><span>km/h</span><div id="rev"><i></i></div></div>
+  <button id="prompt" hidden><b lang="hi">ढाबे पर रुकें</b><span>Stop at the dhaba</span><kbd>E</kbd></button>
+  <nav id="tools" aria-label="Game controls">
+    <button data-a="KeyC">Camera</button><button data-a="KeyT">Time</button><button data-a="KeyM">Rain</button><button data-a="KeyR">Radio</button><button data-a="KeyL">Lights</button><button data-a="KeyF">Full screen</button><button data-a="KeyP">Pause</button>
+  </nav>
+  <div id="pad">
+    <div id="wheel" role="slider" aria-label="Steering" aria-valuenow="0" aria-valuemin="-1" aria-valuemax="1" tabindex="-1"><i></i></div>
+    <div id="pedals"><button id="hornb">Horn</button><button id="brakeb">Brake</button><button id="gasb">Gas</button></div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"><b lang="hi"></b><span></span></div>
+<div id="pops" aria-hidden="true"></div>
+
+<section id="dhaba" hidden aria-label="Dhaba menu">
+  <h2><span lang="hi">शेर-ए-हाईवे ढाबा</span></h2>
+  <p id="dmsg"></p>
+  <div id="orders"></div>
+  <p id="dnote" role="status"></p>
+  <div class="go"><span id="dcash"></span><button id="leave">Back on the road</button></div>
+</section>
+
+<section id="pausebox" hidden aria-label="Paused">
+  <h2>Paused</h2>
+  <div class="go"><button id="resume">Keep driving</button><button id="recover" class="quiet">Reset truck to road</button><button id="helpb2" class="quiet">Controls</button><button id="quit" class="quiet">Main menu</button></div>
+  <p id="stats"></p>
+</section>
+
+<section id="help" hidden aria-label="Controls">
+  <h2>Controls</h2>
+  <dl id="keys"></dl>
+  <p id="touchhelp">Turn the wheel on the left to steer. Hold Gas and Brake on the right; keep holding Brake when stopped to reverse. Tap Camera to change the view.</p>
+  <p>Drag the view to look around. Gamepads work too. Drive on the left, honk to move cattle and slow traffic, and pull into the dhaba yard on the left to stop.</p>
+  <button id="closeh">Close</button>
+</section>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
