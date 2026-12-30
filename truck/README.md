@@ -41,7 +41,7 @@ Gamepads and touch screens work too.
 | Crash dents on the truck and other vehicles | `js/dents.js` |
 | Driving model, cameras, game rules | `js/main.js` |
 
-The picture is always 16:9. On phones the game runs only in landscape: held upright, it stops and asks to be turned. Phones and the low level load the small texture sheets and packed models in `assets/lite/` (about 6 MB in all). Graphics quality can be forced with `?q=low`, `medium`, `high` or `ultra`.
+The picture is always 16:9. It is always landscape: on a phone held upright the whole page is laid on its side (`js/fit.js`), so nothing has to be rotated, unlocked or allowed. Phones and the low level load the small texture sheets and packed models in `assets/lite/` (about 6 MB in all). Graphics quality can be forced with `?q=low`, `medium`, `high` or `ultra`.
 
 Damage matters: below about 90% condition the engine loses top speed, then smokes, then misfires. Raju Bhaiya repairs it at any dhaba.
 

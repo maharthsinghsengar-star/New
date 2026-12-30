@@ -65,7 +65,7 @@ body.touch #pad{display:block}body.touch #tools button{opacity:1;padding:8px 10p
 #pedals #hornb{grid-column:1/3;width:100%;height:44px;border-radius:22px;background:var(--red);border:3px solid var(--gold);padding:0}#pedals #hornb:active{background:#8e0f2a}
 /* one 16:9 picture; everything else is laid out inside it */
 #stage{position:absolute;overflow:hidden;background:#1c1210}
-#hero{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transition:opacity .9s}body:not([data-mode=load]) #hero{opacity:0}
+#hero{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transition:opacity .9s}body:not([data-mode=load]) #hero{opacity:0}#hero{transform:translateX(17%)}body.touch.small #hero{transform:translateX(27%)}
 #where,#cash,#stone,#gauges,#plate,#prompt,#tools,#toast,section{zoom:var(--k,1)}#menu>*{zoom:var(--k,1)}#menu{width:min(calc(470px*var(--k,1)),56%)}
 .q input{width:24px;height:24px;margin:0;accent-color:var(--gold)}
 #touchhelp{display:none}body.touch #touchhelp{display:block}body.touch #keys{display:none}
@@ -87,7 +87,6 @@ body.touch:not(.small) #stone{bottom:auto;top:78px}body.touch:not(.small) #gauge
 body[data-mode=dhaba] #pad,body[data-mode=pause] #pad{display:none}
 body.touch.small #pops{position:fixed;left:50%;right:auto;top:64px;transform:translateX(-50%);align-items:center;text-align:center}.credit{font-size:14px;opacity:.9}.credit a{color:var(--gold)}
 body.fixing #toast{top:4%}body.fixing.small #toast b{font-size:28px}
-/* a phone held upright: nothing runs, just the request to turn it */
-#gate{position:fixed;inset:0;z-index:20;display:grid;align-content:center;justify-items:center;gap:6px;padding:30px;text-align:center;background:radial-gradient(circle at 50% 38%,#d8262c,var(--red) 40%,#8e0f16);border:10px solid var(--gold);box-shadow:inset 0 0 0 7px #0c7a5b}#gate svg{width:min(210px,52vw);margin-bottom:12px}#gate h2{margin:0;font-size:46px;line-height:1.1;color:var(--gold);text-shadow:2px 2px 0 var(--deep)}#gate p{margin:0;font-size:22px;font-weight:700;max-width:16em;line-height:1.3}#gate button{margin-top:16px;min-height:54px;padding:10px 24px;font-size:20px}#gate .tip{font-size:16px;font-weight:500;margin-top:18px;max-width:19em}
-#gate .ph{transform-origin:100px 100px;animation:tilt 2.6s cubic-bezier(.6,0,.2,1) infinite}@keyframes tilt{0%,22%{transform:none}55%,90%{transform:rotate(-90deg)}100%{transform:none}}#gate .arc{transform:scale(-1,1);transform-origin:100px 100px}
+/* a phone held upright: the whole page lies on its side, so the game is landscape from the first moment */
+body.up{position:absolute;top:0;transform-origin:0 0;transform:rotate(90deg);--sl:max(14px,env(safe-area-inset-top,0px));--sr:max(14px,env(safe-area-inset-bottom,0px));--sb:max(14px,env(safe-area-inset-left,0px))}body.up.touch.small #menu{padding-left:max(18px,env(safe-area-inset-top,0px))}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}#pops span{animation:none}}
