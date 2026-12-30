@@ -1,0 +1,41 @@
+// Raju Bhaiya, the dhaba's mechanic: a jointed figure who waits by his toolbox and comes over to mend the truck.
+import { THREE, Kit, rbox, cyl, sph, tor, lathe, tube, capsule, xf, canvas, ctex, clamp, lerp, smooth } from './util.js';
+const SKIN = 0xb87a50, SUIT = 0x24508c, DARK = 0x1a3a68, RED = 0xb3121d, HAIR = 0x120d0b, STEEL = 0xaab0b6;
+export const JOB = 9.5; // seconds a repair takes
+const HAMMER = 4.6, SPAN = 7.7, BEAT = .62;
+export class Raju {
+  constructor(M) {
+    const g = this.g = new THREE.Group(), grp = (p, x = 0, y = 0, z = 0) => { const q = new THREE.Group(); q.position.set(x, y, z); p.add(q); return q; }, k0 = new Kit(); this.hip = grp(g, 0, .93, 0);
+    // legs: a braced stance, one foot ahead
+    for (const s of [1, -1]) { const z = s * .13, kn = [s * .13, .50, z * .6 - .05], ft = [s * .14, .09, z]; k0.add('cloth', capsule([s * .09, .95, 0], kn, .092, .07, 10), SUIT); k0.add('cloth', capsule(kn, ft, .068, .052, 10), SUIT); k0.add('cloth', tor(.056, .012, 6, 14), DARK, s * .14, .14, z, Math.PI / 2); k0.add('leather', rbox(.10, .09, .27, .035), 0x2b1d14, s * .14, .05, z - .05); }
+    k0.build(M, g);
+    const t = new Kit(); t.add('cloth', capsule([0, .02, 0], [0, .42, .01], .152, .178, 14), SUIT); t.add('cloth', xf(sph(.19, 16, 10), 0, .45, .01, 0, 0, 0, [1.12, .5, .74]), SUIT); t.add('leather', tor(.155, .016, 6, 22), 0x2b1d14, 0, .04, 0, Math.PI / 2); t.add('brass', rbox(.05, .035, .012, .005), 0xd8a23a, 0, .04, -.168);
+    t.add('cloth', rbox(.10, .10, .014, .006), DARK, .085, .33, -.158, .06); t.add('steel', cyl(.006, .006, .12, 8), STEEL, .07, .385, -.168); t.add('steel', cyl(.005, .005, .10, 8), 0xe0b030, .095, .38, -.168); t.add('matte', capsule([0, .47, .01], [0, .61, -.005], .058, .052, 10), SKIN);
+    t.add('cloth', tube([[.13, .20, -.17], [.11, .46, -.13], [.05, .545, .055], [-.06, .54, .06], [-.115, .46, -.12], [-.10, .27, -.18]], .03, 24, 8), RED); for (const [x, y] of [[.13, .17], [-.10, .24]]) t.add('cloth', rbox(.075, .10, .018, .008), RED, x, y, -.178); t.add('cloth', rbox(.077, .016, .020, .004), 0xf2e2c0, .13, .14, -.178); t.build(M, this.hip);
+    const tag = new THREE.Mesh(new THREE.PlaneGeometry(.27, .135), new THREE.MeshStandardMaterial({ roughness: .95, transparent: true, alphaTest: .3, map: ctex(canvas(256, 128, x => { x.textAlign = 'center'; x.fillStyle = '#ffd23a'; x.font = '800 62px "Baloo 2",sans-serif'; x.fillText('राजू भैया', 128, 62); x.fillStyle = '#fff'; x.font = '700 27px "Baloo 2",sans-serif'; x.fillText('ENGINE MISTRI', 128, 104); })) })); tag.position.set(0, .33, .188); tag.rotation.x = -.05; this.hip.add(tag);
+    const H = this.head = grp(this.hip, 0, .73, -.01), h = new Kit(); h.add('matte', xf(sph(.108, 20, 16), 0, 0, 0, 0, 0, 0, [.88, 1.14, 1]), SKIN); h.add('matte', capsule([0, .005, -.105], [0, -.026, -.124], .013, .019, 8), SKIN); h.add('matte', xf(sph(.114, 18, 12), 0, .046, .022, 0, 0, 0, [.94, .92, 1.0]), HAIR); h.add('matte', xf(sph(.06, 12, 8), .02, .115, -.055, 0, 0, 0, [1.3, .55, 1]), HAIR);
+    h.add('matte', tube([[-.058, -.060, -.088], [-.028, -.044, -.112], [0, -.050, -.117], [.028, -.044, -.112], [.058, -.060, -.088]], .0105, 14, 6), HAIR); h.add('gloss', tube([[-.031, -.064, -.0925], [-.016, -.0735, -.1015], [0, -.0765, -.104], [.016, -.0735, -.1015], [.031, -.064, -.0925]], .0062, 14, 6), 0xf6f0e4); h.add('matte', tube([[-.033, -.069, -.0905], [-.016, -.0815, -.099], [0, -.085, -.101], [.016, -.0815, -.099], [.033, -.069, -.0905]], .0055, 14, 6), 0x7a3328); h.add('matte', xf(sph(.03, 10, 8), 0, 0, 0, 0, 0, 0, [1, .7, .7]), SKIN, 0, -.098, -.072); // moustache and mouth
+    for (const s of [1, -1]) { h.add('matte', xf(sph(.0155, 10, 8), 0, 0, 0, 0, 0, 0, [1.05, .50, .6]), 0xe6dccb, s * .037, .017, -.0935); h.add('gloss', xf(sph(.0085, 8, 6), 0, 0, 0, 0, 0, 0, [1, .92, .7]), 0x1a0e08, s * .037, .0165, -.0995); h.add('matte', capsule([s * .021, .0265, -.098], [s * .054, .0245, -.092], .0052, .0045, 6), SKIN); h.add('matte', rbox(.038, .009, .012, .004), HAIR, s * .038, .047, -.099, 0, 0, s * -.1); h.add('matte', xf(sph(.023, 8, 6), 0, 0, 0, 0, 0, 0, [.5, 1.25, 1]), SKIN, s * .096, -.005, .004); } h.build(M, H);
+    const arm = s => { const sh = grp(this.hip, s * .205, .455, .01), a = new Kit(); a.add('cloth', capsule([0, 0, 0], [s * .012, -.27, 0], .058, .048, 10), SUIT); a.add('cloth', tor(.046, .013, 6, 14), DARK, s * .012, -.25, 0, Math.PI / 2); a.build(M, sh); const el = grp(sh, s * .012, -.275, 0), f = new Kit(); f.add('matte', capsule([0, 0, 0], [0, -.235, 0], .041, .031, 10), SKIN); f.add('matte', rbox(.052, .085, .066, .022), SKIN, 0, -.275, 0); for (let i = 0; i < 4; i++) f.add('matte', capsule([-.018 * s, -.312, -.025 + i * .017], [-.036 * s, -.285, -.025 + i * .017], .0098, .0085, 6), SKIN); if (s < 0) f.add('brass', tor(.036, .005, 6, 18), 0xd8a23a, 0, -.215, 0, Math.PI / 2); f.build(M, el); return { sh, el }; }; this.R = arm(1); this.L = arm(-1);
+    const hm = this.hammer = grp(this.R.el, 0, -.29, 0); new Kit().add('planks', cyl(.013, .016, .36, 10), 0xb98a52, 0, 0, -.10, Math.PI / 2).add('steel', rbox(.05, .13, .05, .012), STEEL, 0, 0, -.28).add('steel', cyl(.031, .031, .035, 14), 0xc9ced2, 0, -.075, -.28).build(M, hm);
+    const wr = this.wrench = grp(this.R.el, 0, -.29, 0); { const w = new Kit(); w.add('chrome', rbox(.012, .024, .27, .006), STEEL, 0, 0, -.10); w.add('chrome', tor(.027, .010, 8, 16), STEEL, 0, 0, -.26, 0, Math.PI / 2); for (const s of [1, -1]) w.add('chrome', rbox(.013, .016, .05, .005), STEEL, 0, s * .018, .055, s * .3); w.build(M, wr); }
+    // toolbox, with a few tools standing in it
+    const b = this.box = new THREE.Group(), bk = new Kit(); bk.add('gloss', rbox(.46, .20, .24, .02), RED, 0, .11, 0); bk.add('gloss', rbox(.47, .03, .25, .01), 0xffc21a, 0, .215, 0); bk.add('steel', tube([[-.17, .22, 0], [-.15, .33, 0], [.15, .33, 0], [.17, .22, 0]], .011, 16, 8), STEEL); for (const [x, z, r, l] of [[-.1, .05, .2, .24], [.02, -.05, -.25, .28], [.11, .04, .1, .2]]) bk.add('steel', cyl(.012, .012, l, 8), STEEL, x, .25, z, r, 0, r * .8); bk.build(M, b); b.rotation.y = .35;
+    this.tip = new THREE.Vector3(); this.idle(0);
+  }
+  tools(a) { this.hammer.visible = a === 1; this.wrench.visible = a === 2; }
+  set(lean, twist, hx, hy, rs, rz, re, ls, lz, le) { this.hip.rotation.set(-lean, twist, 0); this.head.rotation.set(-hx, hy, 0); this.R.sh.rotation.set(rs, 0, rz); this.R.el.rotation.set(re, 0, 0); this.L.sh.rotation.set(ls, 0, lz); this.L.el.rotation.set(le, 0, 0); }
+  idle(t) { // turning a spanner over in his hands, looking about
+    this.tools(2); const b = Math.sin(t * 1.7), l = Math.sin(t * .43); this.hip.position.y = .93 + b * .004; this.set(.03 + b * .008, l * .10, -.10 + .12 * smooth(.2, .9, Math.sin(t * .31)), l * .5, .55 + b * .03, -.30, 1.45 + Math.sin(t * 2.6) * .13, .55, .30, 1.35 - b * .05);
+  }
+  // t: seconds since the job began. Returns 'hit' on a hammer blow and 'turn' on each pull of the spanner.
+  work(t, dt) {
+    const was = this.was ?? 0; this.was = t; let ev = null;
+    if (t < HAMMER) { this.tools(1); const c = (t / BEAT) % 1, up = c < .62 ? smooth(0, .62, c) : 1 - ((c - .62) / .38) ** 2.2, d = smooth(.62, 1, c); this.hip.position.y = .925 - .02 * d; this.set(.20 + .10 * (1 - up), .22 * up - .05, .06, -.08, lerp(1.02, 1.75, up), .06, lerp(.42, 1.55, up), 1.25, .10, .30); if (Math.floor(t / BEAT) !== Math.floor(was / BEAT)) ev = 'hit'; }
+    else if (t < SPAN) { this.tools(2); const q = t - HAMMER, e = smooth(0, .4, q), a = Math.sin(q * 5.2); this.hip.position.y = .90 + a * .008; this.set(lerp(.2, .40, e), .10 * a, .10, .06 * a, .98 + .20 * a, -.06, .62 - .30 * a, 1.05, .14, .55); if (Math.floor(q * 5.2 / Math.PI) !== Math.floor((was - HAMMER) * 5.2 / Math.PI)) ev = 'turn'; }
+    else { this.tools(2); const e = smooth(0, .5, t - SPAN), b = Math.sin((t - SPAN) * 9) * .10; this.hip.position.y = .93; this.set(lerp(.38, 0, e), 0, .04, 0, lerp(.9, 2.15, e), .22, lerp(.5, 1.0, e) + b, .12, -.62, 1.15); } return ev;
+  }
+  turn(t) { return smooth(SPAN - .1, SPAN + .5, t); } // 0 facing the truck, 1 facing the camera
+  hand(v = this.tip) { return this.R.el.localToWorld(v.set(0, -.33, -.28)); }
+  stage(t) { return t < HAMMER ? 0 : t < SPAN ? 1 : 2; }
+}

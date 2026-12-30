@@ -17,6 +17,7 @@
 <link rel="modulepreload" href="js/main.js">
 <link rel="modulepreload" href="js/particles.js">
 <link rel="modulepreload" href="js/post.js">
+<link rel="modulepreload" href="js/raju.js">
 <link rel="modulepreload" href="js/road.js">
 <link rel="modulepreload" href="js/scenery.js">
 <link rel="modulepreload" href="js/sky.js">
@@ -96,9 +97,10 @@
 </div>
 <div id="gate" hidden role="alert">
   <svg viewBox="0 0 200 200" aria-hidden="true"><path class="arc" d="M150 34a86 86 0 0 1 32 74m0 0-14-15m14 15 13-17" fill="none" stroke="#ffc21a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><g class="ph"><rect x="62" y="28" width="76" height="144" rx="14" fill="#fff3d8"/><rect x="70" y="40" width="60" height="120" rx="5" fill="#5c0a12"/><path d="M70 122h60v33a5 5 0 0 1-5 5H75a5 5 0 0 1-5-5z" fill="#2b2b2e"/><path d="M98 126h4v9h-4zm0 15h4v9h-4z" fill="#ffc21a"/><circle cx="112" cy="66" r="11" fill="#ffc21a"/><path d="M70 122V98l18-20 16 18 9-9 17 19v16z" fill="#0c7a5b"/></g></svg>
-  <h2 lang="hi">फ़ोन घुमाइए</h2>
-  <p>Turn your phone sideways to play</p>
-  <p class="tip">Screen not turning? Open Control Centre and switch off the rotation lock.</p>
+  <h2>Landscape only</h2>
+  <p>Hold your phone sideways to play</p>
+  <button id="gateb" hidden>Switch to landscape</button>
+  <p class="tip" id="gatetip">Screen not turning? Open Control Centre and switch off the rotation lock.</p>
 </div>
 <script type="module" src="js/main.js"></script>
 </body>

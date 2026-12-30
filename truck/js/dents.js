@@ -25,6 +25,7 @@ export class Dents {
       if (hit) { G.position.needsUpdate = G.normal.needsUpdate = true; if (C) G.color.needsUpdate = true; }
     }
   }
+  relax(k) { for (const it of this.items) if (it.base) { const G = it.m.geometry.attributes, mix = (a, b) => { for (let i = 0; i < a.length; i++) a[i] += (b[i] - a[i]) * k; }; mix(G.position.array, it.base.p); mix(G.normal.array, it.base.n); if (it.base.c) { mix(G.color.array, it.base.c); G.color.needsUpdate = true; } G.position.needsUpdate = G.normal.needsUpdate = true; } } // beat the panels part of the way back
   reset() { for (const it of this.items) if (it.base) { const G = it.m.geometry.attributes; G.position.array.set(it.base.p); G.normal.array.set(it.base.n); if (it.base.c) G.color.array.set(it.base.c); G.position.needsUpdate = G.normal.needsUpdate = true; if (G.color) G.color.needsUpdate = true; it.base = null; } this.n = 0; }
   dispose() { for (const it of this.items) if (it.shared) { it.m.geometry.dispose(); it.m.geometry = it.shared; } }
 }
