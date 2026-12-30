@@ -62,7 +62,7 @@ body.touch #pad{display:block}body.touch #prompt kbd{display:none}
 #pedals #hornb{grid-column:1/3;width:100%;height:44px;border-radius:22px;background:var(--red);border:3px solid var(--gold);padding:0}#pedals #hornb:active{background:#8e0f2a}
 /* one 16:9 picture; everything else is laid out inside it */
 #stage{position:absolute;overflow:hidden;background:#1c1210}
-#hero{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transition:opacity .9s}body:not([data-mode=load]) #hero{opacity:0}#hero{transform:translateX(17%)}body.touch.small #hero{transform:translateX(27%)}
+#hero{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transition:opacity .9s}body:not([data-mode=load]) #hero{opacity:0}body[data-mode=load] #hero{transition:none}body[data-mode=load] #hud{display:none}#hero{transform:translateX(17%)}body.touch.small #hero{transform:translateX(27%)}
 #stone,#gauges,#plate,#prompt,#tools,#toast,section{zoom:var(--k,1)}#menu>*{zoom:var(--k,1)}#menu{width:min(calc(470px*var(--k,1)),56%)}
 .q input{width:24px;height:24px;margin:0;accent-color:var(--gold)}
 #touchhelp{display:none}body.touch #touchhelp{display:block}body.touch #keys{display:none}

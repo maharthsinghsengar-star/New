@@ -3,20 +3,21 @@ import { U } from './assets.js';
 
 // sun: colour x intensity; fog: colour, density, height falloff; grade: temperature, saturation, contrast, lift tint
 export const TIMES = {
-  morning: { sky: 'sunrise', hi: 'सुबह', name: 'Sunrise', el: 9, su: .6006, az: .62, sun: [1.0, .66, .38], si: 5.2, env: .95, sk: 1.0, ground: [.20, .17, .13], fog: [.78, .66, .58], fd: .0062, fh: 26, haze: 1.5, exp: 1.02, sat: 1.12, con: 1.05, temp: .05, shadow: [.98, 1.0, 1.06], high: [1.06, 1.0, .92], night: .25, cloud: .15 },
-  noon: { sky: 'noon', hi: 'दोपहर', name: 'Noon', el: 52, su: .5947, az: 2.35, sun: [1.0, .95, .86], si: 5.6, env: .72, sk: .86, ground: [.30, .25, .18], fog: [.62, .72, .84], fd: .0010, fh: 90, haze: .7, exp: .94, sat: 1.16, con: 1.07, temp: .015, shadow: [.98, 1.0, 1.04], high: [1.03, 1.0, .97], night: 0, cloud: .55 },
-  golden: { sky: 'late', hi: 'शाम', name: 'Golden hour', el: 19, su: .6006, az: -.72, sun: [1.0, .74, .42], si: 6.0, env: .82, sk: .66, ground: [.30, .22, .14], fog: [.95, .76, .55], fd: .0021, fh: 60, haze: 1.0, exp: 1.12, sat: 1.18, con: 1.08, temp: .05, shadow: [.95, .99, 1.08], high: [1.08, 1.0, .88], night: 0, cloud: .35 },
-  dusk: { sky: 'dusk', hi: 'सांझ', name: 'Dusk', el: 6, su: .6006, az: -.45, sun: [1.0, .46, .24], si: 2.6, env: .72, sk: .92, ground: [.12, .10, .11], fog: [.60, .46, .50], fd: .0034, fh: 40, haze: 1.4, exp: 1.12, sat: 1.16, con: 1.06, temp: .03, shadow: [.95, .96, 1.12], high: [1.08, .98, .92], night: .7, cloud: .3 },
+  morning: { sky: 'sunrise', hi: 'सुबह', name: 'Sunrise', el: 9, su: .6006, az: .62, sun: [1.0, .66, .38], si: 4.4, env: 1.12, sk: .80, ground: [.20, .17, .13], fog: [.66, .57, .52], fd: .0024, fh: 26, haze: .55, exp: .98, sat: 1.12, con: 1.05, temp: .05, shadow: [.98, 1.0, 1.06], high: [1.06, 1.0, .92], night: .25, cloud: .15 },
+  noon: { sky: 'noon', hi: 'दोपहर', name: 'Noon', el: 52, su: .5947, az: 2.35, sun: [1.0, .95, .86], si: 4.9, env: .72, sk: .74, ground: [.30, .25, .18], fog: [.62, .72, .84], fd: .0010, fh: 90, haze: .7, exp: .94, sat: 1.16, con: 1.07, temp: .015, shadow: [.98, 1.0, 1.04], high: [1.03, 1.0, .97], night: 0, cloud: .55 },
+  golden: { sky: 'late', hi: 'शाम', name: 'Golden hour', el: 19, su: .6006, az: -.72, sun: [1.0, .74, .42], si: 4.9, env: .95, sk: .46, ground: [.30, .22, .14], fog: [.66, .56, .44], fd: .0010, fh: 60, haze: .42, exp: 1.04, sat: 1.18, con: 1.08, temp: .05, shadow: [.95, .99, 1.08], high: [1.08, 1.0, .88], night: 0, cloud: .35 },
+  dusk: { sky: 'dusk', hi: 'सांझ', name: 'Dusk', el: 6, su: .6006, az: -.45, sun: [1.0, .46, .24], si: 2.6, env: .88, sk: .92, ground: [.12, .10, .11], fog: [.60, .46, .50], fd: .0019, fh: 40, haze: .6, exp: 1.10, sat: 1.16, con: 1.06, temp: .03, shadow: [.95, .96, 1.12], high: [1.08, .98, .92], night: .7, cloud: .3 },
   monsoon: { sky: 'rain', hi: 'मानसून', name: 'Monsoon', el: 48, su: .5811, az: 1.2, sun: [.82, .92, 1.0], si: 1.25, env: .95, sk: .95, ground: [.14, .15, .13], fog: [.52, .58, .62], fd: .0052, fh: 85, haze: .35, exp: 1.12, sat: 1.12, con: 1.05, temp: -.03, shadow: [.96, 1.02, 1.05], high: [.98, 1.0, 1.02], night: .3, cloud: .2, rain: 1 },
   night: { sky: 'night', hi: 'रात', name: 'Night', el: 42, su: .80, az: .9, sun: [.55, .70, 1.0], si: .50, env: .105, sk: .095, ground: [.05, .05, .06], fog: [.055, .07, .11], fd: .0030, fh: 45, haze: .5, exp: 1.62, sat: 1.05, con: 1.06, temp: -.04, shadow: [.90, .98, 1.16], high: [1.06, 1.0, .93], night: 1, cloud: .2 },
 };
+const SUN = 7; // brightest the sky may get on screen, so the sun is a disc and not a glare
 export const ORDER = ['morning', 'noon', 'golden', 'dusk', 'night'];
 const NUM = ['el', 'az', 'si', 'env', 'sk', 'fd', 'fh', 'haze', 'exp', 'sat', 'con', 'temp', 'night', 'cloud'], VEC = ['sun', 'ground', 'fog', 'shadow', 'high'];
 
 export class Sky {
   constructor(renderer, scene, A, q, first = 'golden') {
     this.r = renderer; this.scene = scene; this.A = A; this.cur = structuredClone(TIMES[first]); this.key = first; const S0 = A.sky[TIMES[first].sky]; this.t = 1; this.dirty = true;
-    const u = this.u = { a: { value: S0 }, b: { value: S0 }, k: { value: 1 }, ra: { value: 0 }, rb: { value: 0 }, ia: { value: 1 }, ib: { value: 1 }, ground: { value: new THREE.Color() }, sun: U.sunDir, sc: U.sunCol, clampV: { value: 60 }, below: { value: 0 }, fogc: { value: new THREE.Color() }, stars: { value: 0 }, time: U.time };
+    const u = this.u = { a: { value: S0 }, b: { value: S0 }, k: { value: 1 }, ra: { value: 0 }, rb: { value: 0 }, ia: { value: 1 }, ib: { value: 1 }, ground: { value: new THREE.Color() }, sun: U.sunDir, sc: U.sunCol, clampV: { value: SUN }, below: { value: 0 }, fogc: { value: new THREE.Color() }, stars: { value: 0 }, time: U.time };
     const mat = new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 d;void main(){d=(modelMatrix*vec4(position,0.)).xyz;gl_Position=(projectionMatrix*mat4(mat3(viewMatrix))*vec4(d,1.)).xyww;}',
       fragmentShader: `varying vec3 d;uniform sampler2D a,b;uniform float k,ra,rb,ia,ib,clampV,below,stars,time;uniform vec3 ground,sun,sc,fogc;
       vec3 S(sampler2D t,vec3 v,float r){vec2 u=vec2(atan(v.z,v.x)*.15915494+.5+r,asin(clamp(v.y,-1.,1.))*.31830989+.5);vec3 c=pow(textureLod(t,u,0.).rgb,vec3(2.2));return c/(1.-min(c,vec3(.985)));}
@@ -50,7 +51,7 @@ export class Sky {
   }
   update(dt, focus, cam, bw) {
     this.step(dt); this.envAge += dt;
-    if (this.dirty && (this.t >= 1 || this.envAge > .6)) { this.u.clampV.value = 9; this.u.below.value = 1; const st = this.u.stars.value; this.u.stars.value = 0; const rt = this.pm.fromScene(this.envScene, 0, .1, 30); this.scene.environment = rt.texture; this.old?.dispose(); this.old = rt; this.u.clampV.value = 60; this.u.stars.value = st; this.envAge = 0; if (this.t >= 1) this.dirty = false; }
+    if (this.dirty && (this.t >= 1 || this.envAge > .6)) { this.u.clampV.value = 9; this.u.below.value = 1; const st = this.u.stars.value; this.u.stars.value = 0; const rt = this.pm.fromScene(this.envScene, 0, .1, 30); this.scene.environment = rt.texture; this.old?.dispose(); this.old = rt; this.u.clampV.value = SUN; this.u.stars.value = st; this.envAge = 0; if (this.t >= 1) this.dirty = false; }
     // stabilised shadow frustum around the truck
     const l = this.light, d = U.sunDir.value, tx = 116 / l.shadow.mapSize.x; const m = new THREE.Matrix4().lookAt(d, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)), inv = m.clone().invert(), p = focus.clone().applyMatrix4(inv); p.x = Math.round(p.x / tx) * tx; p.y = Math.round(p.y / tx) * tx; p.applyMatrix4(m); l.target.position.copy(p); l.position.copy(p).addScaledVector(d, 210); l.target.updateMatrixWorld();
     this.ridges.position.set(cam.position.x, focus.y - 20, cam.position.z);

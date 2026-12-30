@@ -16,7 +16,7 @@ Run it from any static server at the repository root, for example `python3 -m ht
 | C, or 1 to 8 | Change camera |
 | Z, or drag the mouse | Look behind, look around |
 | T / M | Time of day / monsoon rain |
-| G / F | Steering help on or off / full screen |
+| G / F | Steering help on or off (off at first: only you turn the wheel) / full screen |
 | L, Q, X | Headlights, left and right indicators |
 | R / N | Radio station / sound on or off |
 | P or Esc | Pause |
