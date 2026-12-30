@@ -47,6 +47,8 @@ Damage matters: below about 90% condition the engine loses top speed, then smoke
 
 The driving screen stays clear: camera, pause and radio icons, speed, and a gauge only when it runs low. Money, cargo, distances, time of day and rain are in the pause box.
 
+The title screen is live: the truck parked in the dhaba's yard, the driver and his helper beside it, and Raju Bhaiya with his toolbox (`YARD` in `js/main.js` holds every position). Sahyadri starts just past that dhaba, so driving begins at once. `assets/hero.webp`, the loading picture, is a still of the same view.
+
 ## Credits
 
 - Ground, wall and rock scans, trees, props and HDRI skies: [Poly Haven](https://polyhaven.com), CC0
